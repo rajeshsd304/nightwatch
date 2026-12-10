@@ -11,7 +11,7 @@ from .validate import MONEY, VErr
 log = logging.getLogger("nightwatch")
 
 ACK = {"decision": "ACK", "reason_codes": ["NONE"], "matched_rules": [], "actions": []}
-AWAIT_CAP = 7.0
+AWAIT_CAP = 7.5
 IDLE_TTL = 2 * 3600
 
 SESSIONS: dict = {}

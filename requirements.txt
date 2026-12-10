@@ -1,6 +1,6 @@
 fastapi==0.115.6
 uvicorn[standard]==0.34.0
 anthropic==2.19.0
-orjson>=3.10.0
-httpx>=0.28.0
+orjson==3.13.0
+httpx==0.29.0
 google-genai==3.9.0

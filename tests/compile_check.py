@@ -63,10 +63,11 @@ CASES += [
 async def main():
     compiler._cache.clear()
     t0 = time.monotonic()
-    await compiler._batch_compile([t for t, _ in CASES])
+    texts = [t for t, _ in CASES][:int(__import__("os").environ.get("NW_CHECK_N", "99"))]
+    await asyncio.gather(*(compiler.compile_text(t) for t in texts)) if compiler.CHUNK <= 1 else await compiler._batch_compile(texts)
     print(f"batch call: {time.monotonic() - t0:.1f}s, cached {len(compiler._cache)}/{len(CASES)}")
     ok = 0
-    for text, exp in CASES:
+    for text, exp in CASES[:len(texts)]:
         t = time.monotonic()
         got = await compiler.compile_text(text)
         dt = time.monotonic() - t

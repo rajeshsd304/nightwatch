@@ -16,6 +16,7 @@ PROVIDER = os.environ.get("NW_PROVIDER") or ("gemini" if os.environ.get("GEMINI_
 MODEL = os.environ.get("NW_MODEL") or ("gemini-3.5-flash" if PROVIDER == "gemini" else "claude-opus-5-5")
 GEMINI_THINKING = os.environ.get("NW_THINKING", "1024")  # thinking budget tokens, or a level name
 EFFORT = os.environ.get("NW_EFFORT", "low")
+CHUNK = int(os.environ.get("NW_CHUNK", "1"))  # rules per LLM call; 1 = one parallel call per rule (fastest)
 CACHE_FILE = os.environ.get("NW_CACHE", "cache/compiled.json")
 
 DECISIONS = {"APPROVE", "HOLD", "DECLINE"}
@@ -302,8 +303,13 @@ async def compile_text(text):
 async def _batch_compile(texts):
     """One LLM call for all uncached texts; fills the cache. Failures fall back to per-rule calls."""
     todo = list(dict.fromkeys(t for t in texts if h(t) not in _cache))
-    if len(todo) < 2:
+    if CHUNK <= 1 or len(todo) < 2:
         return
+    chunks = [todo[i:i + CHUNK] for i in range(0, len(todo), CHUNK)]
+    await asyncio.gather(*(_batch_chunk(c) for c in chunks if len(c) > 1))
+
+
+async def _batch_chunk(todo):
     try:
         out = await _call(_batch_prompt(todo))
         items = out.get("rules") if isinstance(out, dict) else out

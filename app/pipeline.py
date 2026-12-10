@@ -10,7 +10,7 @@ from .validate import MONEY_IN, MONEY_OUT
 log = logging.getLogger("nightwatch")
 
 ACK = {"decision": "ACK", "reason_codes": ["NONE"], "matched_rules": [], "actions": []}
-RULES_WAIT = 5.5  # seconds an event may wait for a ruleset still compiling
+RULES_WAIT = 6.5  # seconds an event may wait for a ruleset still compiling
 
 
 def prepare(sess, ev):
