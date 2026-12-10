@@ -31,18 +31,18 @@ POST /decide
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
 .venv/bin/python -m pytest -q                              # offline suite (LLM stubbed)
-set -a; source .env; set +a                                # ANTHROPIC_API_KEY=...
+set -a; source .env; set +a                                # GEMINI_API_KEY=...
 .venv/bin/python -m tests.compile_check                    # live compiler check
 .venv/bin/uvicorn app.main:app --port 8080 --workers 1
 .venv/bin/python -m tests.replay http://localhost:8080 tests/night0.json --fresh
 ```
 
-Environment: `ANTHROPIC_API_KEY` (required); `NW_MODEL` (default `claude-opus-5-5`); `NW_EFFORT` (default `low`).
+Environment: `GEMINI_API_KEY` (uses Gemini, default model `gemini-2.5-flash`) or `ANTHROPIC_API_KEY` (uses Claude, default `claude-opus-5-5`); `NW_MODEL` overrides the model, `NW_THINKING` sets the Gemini thinking budget (default 1024).
 
 ## Deploy (Fly.io, Singapore, always on)
 
 ```bash
 fly launch --no-deploy --copy-config --name <app> --region sin
-fly secrets set ANTHROPIC_API_KEY=...
+fly secrets set GEMINI_API_KEY=...
 fly deploy
 ```

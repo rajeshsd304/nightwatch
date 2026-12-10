@@ -12,7 +12,9 @@ from .features import is_known
 
 log = logging.getLogger("nightwatch")
 
-MODEL = os.environ.get("NW_MODEL", "claude-opus-5-5")
+PROVIDER = os.environ.get("NW_PROVIDER") or ("gemini" if os.environ.get("GEMINI_API_KEY") else "anthropic")
+MODEL = os.environ.get("NW_MODEL") or ("gemini-2.5-flash" if PROVIDER == "gemini" else "claude-opus-5-5")
+GEMINI_THINKING = os.environ.get("NW_THINKING", "1024")  # thinking budget tokens, or a level name
 EFFORT = os.environ.get("NW_EFFORT", "low")
 CACHE_FILE = os.environ.get("NW_CACHE", "cache/compiled.json")
 
@@ -195,7 +197,41 @@ def extract_json(s):
     return json.loads(s[a:b + 1])
 
 
+_gclient = None
+
+
 async def _llm(text):
+    if PROVIDER == "gemini":
+        return await _llm_gemini(text)
+    return await _llm_anthropic(text)
+
+
+async def _llm_gemini(text):
+    global _gclient
+    from google import genai
+    from google.genai import types
+    if _gclient is None:
+        _gclient = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+    th = GEMINI_THINKING
+    thinking = (types.ThinkingConfig(thinking_budget=int(th)) if th.lstrip("-").isdigit()
+                else types.ThinkingConfig(thinking_level=th))
+    cfg = types.GenerateContentConfig(
+        system_instruction=SYSTEM, temperature=0, response_mime_type="application/json",
+        max_output_tokens=8000, thinking_config=thinking)
+    prompt = "Text: " + json.dumps(text, ensure_ascii=False) + "\nOutput:"
+    try:
+        resp = await asyncio.wait_for(
+            _gclient.aio.models.generate_content(model=MODEL, contents=prompt, config=cfg), 15)
+    except Exception as e:
+        if "thinking" not in str(e).lower():
+            raise
+        cfg.thinking_config = None  # model without thinking controls
+        resp = await asyncio.wait_for(
+            _gclient.aio.models.generate_content(model=MODEL, contents=prompt, config=cfg), 15)
+    return extract_json(resp.text or "")
+
+
+async def _llm_anthropic(text):
     resp = await client().beta.messages.create(
         model=MODEL,
         max_tokens=8000,
