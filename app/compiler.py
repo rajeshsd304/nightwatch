@@ -1,5 +1,6 @@
 """English rule text -> compiled rule JSON, via Claude, with validation and caching."""
 import asyncio
+import time
 import hashlib
 import json
 import logging
@@ -229,7 +230,15 @@ async def _llm(text):
     return await _call(_single_prompt(text))
 
 
+_limited_until = 0.0  # while rate limited, compile a whole ruleset in one call to save quota
+
+
+def rate_limited():
+    return time.monotonic() < _limited_until
+
+
 async def _call(prompt):
+    global _limited_until
     for attempt in range(3):
         try:
             if PROVIDER == "gemini":
@@ -237,6 +246,8 @@ async def _call(prompt):
             return await _llm_anthropic(prompt)
         except Exception as e:
             msg = str(e)
+            if "429" in msg or "RESOURCE_EXHAUSTED" in msg:
+                _limited_until = time.monotonic() + 180
             if ("429" in msg or "RESOURCE_EXHAUSTED" in msg or "overloaded" in msg.lower()) and attempt < 2:
                 log.warning("rate limited, retrying: %s", msg[:120])
                 await asyncio.sleep(1.5 * (attempt + 1))
@@ -317,9 +328,10 @@ async def compile_text(text):
 async def _batch_compile(texts):
     """One LLM call for all uncached texts; fills the cache. Failures fall back to per-rule calls."""
     todo = list(dict.fromkeys(t for t in texts if h(t) not in _cache))
-    if CHUNK <= 1 or len(todo) < 2:
+    size = CHUNK if CHUNK > 1 else (12 if rate_limited() else 1)
+    if size <= 1 or len(todo) < 2:
         return
-    chunks = [todo[i:i + CHUNK] for i in range(0, len(todo), CHUNK)]
+    chunks = [todo[i:i + size] for i in range(0, len(todo), size)]
     await asyncio.gather(*(_batch_chunk(c) for c in chunks if len(c) > 1))
 
 

@@ -5,7 +5,7 @@ import time
 
 import orjson
 
-from . import pipeline
+from . import pipeline, store
 from .validate import MONEY, VErr
 
 log = logging.getLogger("nightwatch")
@@ -91,6 +91,7 @@ class Session:
                     self.next_seq += 1
                 else:
                     break
+            store.mark(self)
             self._schedule()
 
     def _schedule(self):
@@ -150,3 +151,4 @@ async def janitor():
         now = time.monotonic()
         for sid in [s for s, x in SESSIONS.items() if now - x.last_active > IDLE_TTL]:
             SESSIONS.pop(sid, None)
+            store.remove(sid)

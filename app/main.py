@@ -6,7 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, Response
 import os
 
-from . import session
+from . import session, store
 from .validate import VErr, validate
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -21,7 +21,15 @@ def jresp(body, status=200):
 
 @app.on_event("startup")
 async def _startup():
+    store.restore()
     asyncio.create_task(session.janitor())
+    if store.enabled():
+        asyncio.create_task(store.flusher())
+
+
+@app.on_event("shutdown")
+async def _shutdown():
+    await store.flush()
 
 
 _HERE = os.path.dirname(__file__)
