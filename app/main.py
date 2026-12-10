@@ -50,6 +50,35 @@ async def night0():
     return Response(content=_NIGHT0, media_type="application/json")
 
 
+@app.get("/inspect/{sid}")
+async def inspect(sid: str):
+    """Read-only view of one night's state for the console. Not used by the grader."""
+    sess = session.SESSIONS.get(sid)
+    if sess is None:
+        return jresp({"error": "UNKNOWN_SESSION"}, 404)
+    rules = None
+    if sess.ruleset is not None:
+        task = sess.ruleset[0]
+        if task.done() and not task.cancelled():
+            rules = task.result()
+        else:
+            rules = {"compiling": True}
+    return jresp({
+        "session_id": sid,
+        "next_seq": sess.next_seq,
+        "processed": sorted(sess.done),
+        "given_up": sorted(sess.skipped),
+        "waiting": sorted(sess.pending),
+        "balances": sess.balances,
+        "frozen": sorted(sess.frozen),
+        "open_holds": {str(k): v for k, v in sess.holds.items() if v["open"]},
+        "confirmed_fraud_payees": sorted(sess.fraud_payees),
+        "holds_used_per_hour": {f"{d} {h:02d}:00": n for (d, h), n in sess.hold_used.items()},
+        "hold_capacity_per_hour": sess.config["hold_capacity_per_hour"],
+        "compiled_rules": rules,
+    })
+
+
 @app.get("/health")
 async def health():
     return jresp({"status": "ok"})

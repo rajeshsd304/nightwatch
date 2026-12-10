@@ -156,7 +156,16 @@ def clean_cond(c, depth=0):
         raise ValueError(f"bad leaf {c}")
     if not is_known(fact) and not fact.startswith("undefined."):
         fact = "undefined." + fact
-    return {"fact": fact, "op": op, "value": c.get("value")}
+    return {"fact": fact, "op": op, "value": _ints(c.get("value"))}
+
+
+def _ints(v):
+    """Rule numbers are whole: turn 50000.0 from the model into 50000 (bools untouched)."""
+    if type(v) is float and v.is_integer():
+        return int(v)
+    if type(v) is list:
+        return [_ints(x) for x in v]
+    return v
 
 
 # outcome cross-check from the fixed outcome words
