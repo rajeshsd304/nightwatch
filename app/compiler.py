@@ -13,7 +13,7 @@ from .features import is_known
 log = logging.getLogger("nightwatch")
 
 PROVIDER = os.environ.get("NW_PROVIDER") or ("gemini" if os.environ.get("GEMINI_API_KEY") else "anthropic")
-MODEL = os.environ.get("NW_MODEL") or ("gemini-2.5-flash" if PROVIDER == "gemini" else "claude-opus-5-5")
+MODEL = os.environ.get("NW_MODEL") or ("gemini-3.5-flash" if PROVIDER == "gemini" else "claude-opus-5-5")
 GEMINI_THINKING = os.environ.get("NW_THINKING", "1024")  # thinking budget tokens, or a level name
 EFFORT = os.environ.get("NW_EFFORT", "low")
 CACHE_FILE = os.environ.get("NW_CACHE", "cache/compiled.json")
@@ -148,7 +148,7 @@ def clean_cond(c, depth=0):
     fact, op = c.get("fact"), c.get("op")
     if type(fact) is not str or op not in OPS:
         raise ValueError(f"bad leaf {c}")
-    if not is_known(fact):
+    if not is_known(fact) and not fact.startswith("undefined."):
         fact = "undefined." + fact
     return {"fact": fact, "op": op, "value": c.get("value")}
 
@@ -200,13 +200,36 @@ def extract_json(s):
 _gclient = None
 
 
+def _single_prompt(text):
+    return "Text: " + json.dumps(text, ensure_ascii=False) + "\nOutput:"
+
+
+def _batch_prompt(texts):
+    lines = "\n".join(f"{i + 1}. " + json.dumps(t, ensure_ascii=False) for i, t in enumerate(texts))
+    return (f"Translate each of these {len(texts)} rule texts independently, exactly as for a single text. "
+            "Return ONLY {\"rules\": [object_1, ..., object_" + str(len(texts)) + "]} in the same order.\n" + lines)
+
+
 async def _llm(text):
-    if PROVIDER == "gemini":
-        return await _llm_gemini(text)
-    return await _llm_anthropic(text)
+    return await _call(_single_prompt(text))
 
 
-async def _llm_gemini(text):
+async def _call(prompt):
+    for attempt in range(3):
+        try:
+            if PROVIDER == "gemini":
+                return await _llm_gemini(prompt)
+            return await _llm_anthropic(prompt)
+        except Exception as e:
+            msg = str(e)
+            if ("429" in msg or "RESOURCE_EXHAUSTED" in msg or "overloaded" in msg.lower()) and attempt < 2:
+                log.warning("rate limited, retrying: %s", msg[:120])
+                await asyncio.sleep(1.5 * (attempt + 1))
+                continue
+            raise
+
+
+async def _llm_gemini(prompt):
     global _gclient
     from google import genai
     from google.genai import types
@@ -218,7 +241,6 @@ async def _llm_gemini(text):
     cfg = types.GenerateContentConfig(
         system_instruction=SYSTEM, temperature=0, response_mime_type="application/json",
         max_output_tokens=8000, thinking_config=thinking)
-    prompt = "Text: " + json.dumps(text, ensure_ascii=False) + "\nOutput:"
     try:
         resp = await asyncio.wait_for(
             _gclient.aio.models.generate_content(model=MODEL, contents=prompt, config=cfg), 15)
@@ -231,7 +253,7 @@ async def _llm_gemini(text):
     return extract_json(resp.text or "")
 
 
-async def _llm_anthropic(text):
+async def _llm_anthropic(prompt):
     resp = await client().beta.messages.create(
         model=MODEL,
         max_tokens=8000,
@@ -239,7 +261,7 @@ async def _llm_anthropic(text):
         fallbacks="default",
         output_config={"effort": EFFORT},
         system=[{"type": "text", "text": SYSTEM, "cache_control": {"type": "ephemeral"}}],
-        messages=[{"role": "user", "content": "Text: " + json.dumps(text, ensure_ascii=False) + "\nOutput:"}],
+        messages=[{"role": "user", "content": prompt}],
     )
     if resp.stop_reason == "refusal":
         raise ValueError("refusal")
@@ -277,6 +299,26 @@ async def compile_text(text):
         _inflight.pop(key, None)
 
 
+async def _batch_compile(texts):
+    """One LLM call for all uncached texts; fills the cache. Failures fall back to per-rule calls."""
+    todo = list(dict.fromkeys(t for t in texts if h(t) not in _cache))
+    if len(todo) < 2:
+        return
+    try:
+        out = await _call(_batch_prompt(todo))
+        items = out.get("rules") if isinstance(out, dict) else out
+        if not isinstance(items, list) or len(items) != len(todo):
+            raise ValueError(f"batch size mismatch: {type(items)}")
+        for t, obj in zip(todo, items):
+            try:
+                _cache[h(t)] = finalize(obj, t)
+            except Exception as e:
+                log.warning("batch item failed, will retry singly: %r", e)
+        _save_cache()
+    except Exception as e:
+        log.warning("batch compile failed, falling back to single: %r", e)
+
+
 def ruleset_key(rules):
     return h(json.dumps(rules, sort_keys=True, ensure_ascii=False))
 
@@ -298,6 +340,7 @@ async def _compile_ruleset(rules):
     try:
         enabled = [r for r in rules.get("rules", []) if type(r) is dict and r.get("enabled") is True]
         enabled.sort(key=lambda r: (r["priority"], r["id"]))
+        await _batch_compile([r["text"] for r in enabled])
         compiled = await asyncio.gather(*(compile_text(r["text"]) for r in enabled))
         out = []
         for r, c in zip(enabled, compiled):
