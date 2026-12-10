@@ -3,448 +3,222 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Night Watch console</title>
+<title>Night Watch · API Console</title>
 <style>
-  :root { --bg:#0d0e1c; --panel:#16172b; --panel2:#1d1e36; --line:#2a2b48; --text:#e9e9f4; --muted:#9293b3;
-          --ok:#34d399; --bad:#fb7185; --warn:#fbbf24; --acc:#ec4899; --acc2:#8b5cf6; }
+  :root {
+    --bg:#f6f7f9; --card:#ffffff; --line:#e3e6eb; --text:#1b1f24; --muted:#6a737d;
+    --brand:#2f5bea; --brand-d:#2448c4; --ok:#1a7f37; --warn:#9a6700; --bad:#cf222e;
+    --code-bg:#fbfcfd; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
   * { box-sizing:border-box; }
-  body { margin:0; font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); }
-  header { position:sticky; top:0; z-index:5; background:rgba(13,14,28,.92); backdrop-filter:blur(6px);
-           padding:14px 24px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
-  h1 { font-size:17px; margin:0; letter-spacing:.6px; font-weight:800; }
-  h1 span { background:linear-gradient(90deg,var(--acc),var(--acc2)); -webkit-background-clip:text; color:transparent; }
-  h2 { font-size:15px; margin:0 0 10px; }
-  h3 { font-size:13px; margin:14px 0 6px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.5px; }
-  .tabs { display:flex; gap:4px; margin-left:auto; }
-  .tab { background:transparent; border:1px solid var(--line); color:var(--muted); }
-  .tab.on { background:var(--panel2); color:var(--text); border-color:var(--acc2); }
-  main { padding:18px 24px 40px; }
-  .grid { display:grid; gap:16px; grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); }
-  section { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; min-width:0; }
-  button { background:var(--acc); color:#fff; border:0; border-radius:7px; padding:7px 13px; font:600 13px system-ui,sans-serif; cursor:pointer; }
-  button.alt { background:var(--acc2); }
-  button.ghost { background:transparent; border:1px solid var(--line); color:var(--text); }
-  button:disabled { opacity:.45; cursor:default; }
-  select, input, textarea { background:#0f1024; color:var(--text); border:1px solid var(--line); border-radius:7px; padding:6px 8px; font:inherit; }
-  textarea { width:100%; font:12px/1.45 ui-monospace,Menlo,monospace; resize:vertical; }
-  pre { background:#0f1024; border:1px solid var(--line); border-radius:8px; padding:10px; margin:6px 0 0; font:12px/1.45 ui-monospace,Menlo,monospace;
-        white-space:pre-wrap; word-break:break-word; max-height:340px; overflow:auto; }
-  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
-  .muted { color:var(--muted); } .small { font-size:12px; }
-  .pill { display:inline-flex; align-items:center; gap:7px; padding:4px 11px; border-radius:999px; border:1px solid var(--line); font-size:13px; }
-  .dot { width:9px; height:9px; border-radius:50%; background:var(--muted); }
-  .dot.ok { background:var(--ok); box-shadow:0 0 8px var(--ok); } .dot.bad { background:var(--bad); }
-  table { width:100%; border-collapse:collapse; font-size:13px; }
-  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
-  th { color:var(--muted); font-weight:500; font-size:12px; }
-  code { font:12px ui-monospace,Menlo,monospace; }
-  .ok { color:var(--ok); } .bad { color:var(--bad); } .warn { color:var(--warn); }
-  .tag { display:inline-block; padding:1px 7px; border-radius:5px; font:600 11px ui-monospace,Menlo,monospace; }
-  .t-APPROVE { background:rgba(52,211,153,.15); color:var(--ok); } .t-DECLINE { background:rgba(251,113,133,.15); color:var(--bad); }
-  .t-HOLD { background:rgba(251,191,36,.15); color:var(--warn); } .t-ACK { background:rgba(146,147,179,.15); color:var(--muted); }
-  .t-ERR { background:rgba(251,113,133,.25); color:var(--bad); }
-  .suite { display:grid; gap:10px; }
-  .scn { border:1px solid var(--line); border-radius:10px; background:var(--panel2); }
-  .scn-h { display:flex; align-items:center; gap:10px; padding:10px 12px; cursor:pointer; }
-  .scn-h b { flex:1; }
-  .scn-b { padding:0 12px 10px; display:none; }
-  .scn.open .scn-b { display:block; }
-  .score { font:700 13px ui-monospace,Menlo,monospace; }
-  .kv { display:grid; grid-template-columns:max-content 1fr; gap:4px 14px; font-size:13px; }
-  .kv div:nth-child(odd) { color:var(--muted); }
-  .hidden { display:none !important; }
-  label.chk { display:inline-flex; gap:6px; align-items:center; color:var(--muted); font-size:13px; }
-  @media (max-width: 1000px) { .grid { grid-template-columns:1fr; } }
+  html, body { height:100%; }
+  body { margin:0; font:14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+         background:var(--bg); color:var(--text); display:flex; flex-direction:column; }
+  header { background:var(--card); border-bottom:1px solid var(--line); padding:12px 24px; display:flex; align-items:center; gap:14px; }
+  .logo { width:28px; height:28px; border-radius:7px; background:var(--brand); color:#fff; display:grid; place-items:center; font-weight:700; font-size:13px; }
+  header h1 { font-size:15px; margin:0; font-weight:600; }
+  header .sub { color:var(--muted); font-size:13px; }
+  .health { margin-left:auto; display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); }
+  .dot { width:8px; height:8px; border-radius:50%; background:#c4c9d0; }
+  .dot.ok { background:var(--ok); } .dot.bad { background:var(--bad); }
+
+  .bar { padding:16px 24px 0; }
+  .urlbar { display:flex; background:var(--card); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .urlbar select { border:0; border-right:1px solid var(--line); padding:0 12px; font:600 13px var(--mono); background:#f3f5f8; color:var(--text); outline:none; }
+  .urlbar .url { flex:1; display:flex; align-items:center; padding:0 12px; font:13px var(--mono); color:var(--muted); overflow:hidden; white-space:nowrap; }
+  .urlbar .url b { color:var(--text); font-weight:500; }
+  .send { border:0; background:var(--brand); color:#fff; font-weight:600; padding:10px 22px; cursor:pointer; font-size:14px; }
+  .send:hover { background:var(--brand-d); } .send:disabled { opacity:.6; cursor:default; }
+
+  main { flex:1; display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:16px 24px 24px; min-height:0; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:8px; display:flex; flex-direction:column; min-height:0; min-width:0; }
+  .panel-h { display:flex; align-items:center; gap:10px; padding:10px 14px; border-bottom:1px solid var(--line); min-height:46px; }
+  .panel-h h2 { font-size:13px; margin:0; font-weight:600; text-transform:uppercase; letter-spacing:.4px; color:var(--muted); }
+  .spacer { flex:1; }
+  .btn { border:1px solid var(--line); background:var(--card); color:var(--text); border-radius:6px; padding:5px 10px; font-size:12.5px; cursor:pointer; }
+  .btn:hover { background:#f3f5f8; }
+  textarea { flex:1; border:0; outline:none; resize:none; padding:14px; font:13px/1.55 var(--mono); background:var(--code-bg); color:var(--text); min-height:420px; tab-size:2; }
+  .err { color:var(--bad); font-size:12.5px; padding:6px 14px; border-top:1px solid var(--line); display:none; }
+
+  .meta { display:flex; gap:16px; align-items:center; font-size:13px; }
+  .badge { font:600 12px var(--mono); padding:3px 8px; border-radius:5px; }
+  .b2 { background:#dafbe1; color:var(--ok); } .b4 { background:#fff8c5; color:var(--warn); } .b5 { background:#ffebe9; color:var(--bad); }
+  .meta .k { color:var(--muted); }
+  pre { flex:1; margin:0; padding:14px; overflow:auto; font:13px/1.55 var(--mono); background:var(--code-bg); white-space:pre-wrap; word-break:break-word; min-height:420px; }
+  pre.empty { color:var(--muted); font-family:inherit; display:grid; place-items:center; }
+  .j-key { color:#0550ae; } .j-str { color:#0a3069; } .j-num { color:#953800; } .j-bool { color:#8250df; } .j-null { color:#6e7781; }
+
+  .history { border-top:1px solid var(--line); max-height:180px; overflow:auto; }
+  .history table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  .history td { padding:6px 14px; border-bottom:1px solid #f0f2f5; cursor:pointer; white-space:nowrap; }
+  .history tr:hover td { background:#f6f8fa; }
+  .history td.m { color:var(--muted); font-family:var(--mono); }
+  @media (max-width: 960px) { main { grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
 <header>
-  <h1>NIGHT <span>WATCH</span> console</h1>
-  <span class="pill"><span id="hdot" class="dot"></span><span id="htext">checking…</span></span>
-  <span class="muted small" id="base"></span>
-  <div class="tabs">
-    <button class="tab on" data-tab="suite">Test suite</button>
-    <button class="tab" data-tab="play">Playground</button>
-  </div>
+  <div class="logo">NW</div>
+  <div><h1>Night Watch API Console</h1><div class="sub" id="host"></div></div>
+  <div class="health"><span class="dot" id="hdot"></span><span id="htext">Checking…</span></div>
 </header>
 
+<div class="bar">
+  <div class="urlbar">
+    <select id="method">
+      <option value="POST">POST</option>
+      <option value="GET">GET</option>
+    </select>
+    <div class="url"><span id="origin"></span><b id="path">/decide</b></div>
+    <button class="send" id="send" title="Send (⌘/Ctrl + Enter)">Send</button>
+  </div>
+</div>
+
 <main>
-  <!-- ================= TEST SUITE ================= -->
-  <div id="tab-suite">
-    <section>
-      <div class="row">
-        <h2 style="margin:0">Live test suite</h2>
-        <button id="runall">Run all</button>
-        <span id="total" class="score muted"></span>
-      </div>
-      <p class="muted small" style="margin-top:0">Every scenario talks to this live server over <code>POST /decide</code>, using fresh session ids, and checks the answers against the Problem Statement. The rules used here are already compiled, so running the suite uses no Gemini quota. The gap scenario takes about 6 s.</p>
-      <div class="suite" id="suite"></div>
-    </section>
-  </div>
-
-  <!-- ================= PLAYGROUND ================= -->
-  <div id="tab-play" class="hidden">
-    <div class="grid">
-      <div style="display:grid; gap:16px; min-width:0">
-        <section>
-          <h2>1 · Start a night</h2>
-          <div class="row">
-            <label class="muted small">Session</label><input id="p-sid" size="15">
-            <button class="ghost" id="p-newsid">New id</button>
-            <label class="muted small">Hold capacity / hour</label><input id="p-cap" type="number" value="5" style="width:60px">
-          </div>
-          <h3>Accounts</h3>
-          <textarea id="p-acc" rows="4" spellcheck="false"></textarea>
-          <h3>Ruleset (rules are plain English)</h3>
-          <textarea id="p-rules" rows="9" spellcheck="false"></textarea>
-          <div class="row" style="margin-top:10px">
-            <button id="p-start">Send SESSION_START</button>
-            <span class="muted small">A ruleset this server hasn't compiled before costs one Gemini call per rule.</span>
-          </div>
-        </section>
-
-        <section>
-          <h2>2 · Send events</h2>
-          <div class="row">
-            <select id="p-tpl"></select>
-            <label class="muted small">clock</label><input id="p-clock" type="time" value="23:00" style="width:110px">
-            <label class="muted small">seq</label><input id="p-seq" type="number" min="1" value="2" style="width:64px">
-          </div>
-          <textarea id="p-body" rows="14" spellcheck="false"></textarea>
-          <div class="row" style="margin-top:10px">
-            <button id="p-send">Send to /decide</button>
-            <label class="chk"><input type="checkbox" id="p-own" checked> put pasted events into this session (session_id, seq, ts)</label>
-          </div>
-          <p class="muted small" style="margin:0">After each accepted event, seq goes up by 1 and the clock moves 5 minutes forward. To test duplicates or out-of-order delivery, untick the box and edit seq yourself.</p>
-        </section>
-      </div>
-
-      <div style="display:grid; gap:16px; min-width:0; align-content:start">
-        <section>
-          <h2>Last response</h2>
-          <div id="p-stat" class="muted">Nothing sent yet.</div>
-          <pre id="p-resp" class="hidden"></pre>
-        </section>
-        <section>
-          <div class="row"><h2 style="margin:0">Night state</h2><button class="ghost" id="p-refresh">Refresh</button></div>
-          <div id="p-state" class="muted">Start a night to see balances, holds and the compiled rules.</div>
-        </section>
-        <section>
-          <h2>Timeline</h2>
-          <table id="p-tl"><thead><tr><th>seq</th><th>clock</th><th>type</th><th>answer</th><th>balance</th><th>ms</th></tr></thead><tbody></tbody></table>
-        </section>
-      </div>
+  <section class="panel">
+    <div class="panel-h">
+      <h2>Request body</h2>
+      <span class="spacer"></span>
+      <select class="btn" id="example"><option value="">Load example…</option></select>
+      <button class="btn" id="fmt">Format</button>
     </div>
-  </div>
+    <textarea id="body" spellcheck="false"></textarea>
+    <div class="err" id="jsonerr"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-h">
+      <h2>Response</h2>
+      <div class="meta" id="meta"></div>
+      <span class="spacer"></span>
+      <button class="btn" id="copy">Copy</button>
+    </div>
+    <pre id="resp" class="empty">Send a request to see the response.</pre>
+    <div class="history"><table><tbody id="hist"></tbody></table></div>
+  </section>
 </main>
 
 <script>
 const $ = (id) => document.getElementById(id);
-$("base").textContent = location.host;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const J = (x) => JSON.stringify(x);
-const uid = (p) => p + "-" + Math.random().toString(16).slice(2, 8);
+$("host").textContent = location.host;
+$("origin").textContent = location.origin;
 
-// ---------------- tabs ----------------
-document.querySelectorAll(".tab").forEach((b) => b.onclick = () => {
-  document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("on", x === b));
-  $("tab-suite").classList.toggle("hidden", b.dataset.tab !== "suite");
-  $("tab-play").classList.toggle("hidden", b.dataset.tab !== "play");
-});
-
-// ---------------- health ----------------
+/* ---------- health ---------- */
 async function health() {
-  const t = performance.now();
   try {
-    const r = await fetch("/health", { cache: "no-store" }); const j = await r.json();
-    const ok = r.ok && j.status === "ok";
+    const r = await fetch("/health", { cache: "no-store" });
+    const ok = r.ok && (await r.json()).status === "ok";
     $("hdot").className = "dot " + (ok ? "ok" : "bad");
-    $("htext").textContent = ok ? `healthy · ${Math.round(performance.now() - t)} ms` : `HTTP ${r.status}`;
-  } catch { $("hdot").className = "dot bad"; $("htext").textContent = "unreachable"; }
+    $("htext").textContent = ok ? "Operational" : "HTTP " + r.status;
+  } catch { $("hdot").className = "dot bad"; $("htext").textContent = "Unreachable"; }
 }
 health(); setInterval(health, 30000);
 
-// ---------------- HTTP ----------------
-async function post(ev, raw) {
+/* ---------- method ---------- */
+const isPost = () => $("method").value === "POST";
+function syncMethod() {
+  $("path").textContent = isPost() ? "/decide" : "/health";
+  $("body").disabled = !isPost(); $("example").disabled = !isPost();
+  $("body").style.opacity = isPost() ? 1 : .45;
+}
+$("method").onchange = syncMethod;
+
+/* ---------- examples (one night, send them in order) ---------- */
+const SID = "S-" + Math.random().toString(16).slice(2, 8).toUpperCase();
+const T = (hm) => `2026-12-10T${hm}:00+06:00`;
+const CUST = { id: "C-113", segment: "SALARIED", age_band: "26-35", account_age_days: 1460, last_active_days: 1, avg_monthly_out: 30000, home_geo: "Rajshahi" };
+const base = (seq, type, hm) => ({ session_id: SID, seq, type, ts: T(hm), received_at: T(hm) });
+const EXAMPLES = {
+  "1 · SESSION_START": { ...base(1, "SESSION_START", "22:30"), config: {
+      night_start: T("22:30"), night_end: "2026-12-11T04:00:00+06:00", hold_capacity_per_hour: 5, gap_timeout_ms: 1500,
+      accounts: [{ account_id: "A-113", customer_id: "C-113", balance: 80000 }],
+      rules: { version: "R-1", default: { decision: "APPROVE", reason: "NONE" }, rules: [{ id: "R-ATO-02", priority: 10, enabled: true,
+        text: "If the customer's SIM was swapped 60 minutes ago or less, and it's a transfer to a payee they have never paid before, and on top of both of those either the amount is 50000 Taka or more or the account has already sent 1 or more outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 10 minutes before this one, then decline it as an account takeover, freeze the account, and don't check any further rules." }] } } },
+  "2 · LOGIN": { ...base(2, "LOGIN", "23:00"), customer: CUST, device_id: "D-ff02", geo: "Dhaka", success: false },
+  "3 · SIM_SWAP": { ...base(3, "SIM_SWAP", "23:05"), customer: CUST },
+  "4 · TRANSFER (small, approved)": { ...base(4, "TRANSFER", "23:10"), customer: CUST, account_id: "A-113", amount: 2000, rail: "NPSB",
+      device_id: "D-ff02", geo: "Rajshahi", counterparty: { account_id: "X-500", bank: "City Bank", name: "Karim", first_seen: "2026-11-01" } },
+  "5 · TRANSFER (60,000 to new payee)": { ...base(5, "TRANSFER", "23:20"), customer: CUST, account_id: "A-113", amount: 60000, rail: "NPSB",
+      device_id: "D-ff02", geo: "Dhaka", counterparty: { account_id: "X-771", bank: "Eastern Bank", name: "Rakib Traders", first_seen: null }, memo: "invest bonus" },
+  "6 · SALARY_CREDIT": { ...base(6, "SALARY_CREDIT", "23:25"), customer: CUST, account_id: "A-113", amount: 30000, source: "ACME Ltd" },
+  "7 · SESSION_END": base(7, "SESSION_END", "23:59"),
+};
+for (const k of Object.keys(EXAMPLES)) { const o = document.createElement("option"); o.value = k; o.textContent = k; $("example").appendChild(o); }
+$("example").onchange = () => { const k = $("example").value; if (k) $("body").value = JSON.stringify(EXAMPLES[k], null, 2); $("example").value = ""; validate(); };
+
+/* ---------- editor ---------- */
+function validate() {
+  const t = $("body").value.trim();
+  if (!t) { $("jsonerr").style.display = "none"; return; }
+  try { JSON.parse(t); $("jsonerr").style.display = "none"; }
+  catch (e) { $("jsonerr").textContent = "Invalid JSON: " + e.message + " (it will be sent as-is)"; $("jsonerr").style.display = "block"; }
+}
+$("body").addEventListener("input", validate);
+$("body").addEventListener("keydown", (e) => {
+  if (e.key === "Tab") { e.preventDefault(); const s = e.target.selectionStart; e.target.setRangeText("  ", s, e.target.selectionEnd, "end"); }
+  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); send(); }
+});
+$("fmt").onclick = () => { try { $("body").value = JSON.stringify(JSON.parse($("body").value), null, 2); validate(); } catch {} };
+
+/* ---------- response ---------- */
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function highlight(json) {
+  return esc(json).replace(/("(\\u[a-fA-F0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false)\b|\bnull\b|-?\d+(\.\d+)?([eE][+-]?\d+)?)/g, (m) => {
+    let c = "j-num";
+    if (m[0] === '"') c = /:$/.test(m) ? "j-key" : "j-str";
+    else if (m === "true" || m === "false") c = "j-bool";
+    else if (m === "null") c = "j-null";
+    return `<span class="${c}">${m}</span>`;
+  });
+}
+const STATUS = { 200: "OK", 400: "Bad Request", 404: "Not Found", 405: "Method Not Allowed", 409: "Conflict", 422: "Unprocessable", 500: "Server Error" };
+const badge = (s) => s >= 500 || !s ? "b5" : s >= 400 ? "b4" : "b2";
+let lastText = "";
+function show(status, ms, text) {
+  $("meta").innerHTML = `<span class="badge ${badge(status)}">${status || "ERR"} ${STATUS[status] || ""}</span>` +
+    `<span><span class="k">Time</span> ${ms} ms</span><span><span class="k">Size</span> ${new Blob([text]).size} B</span>`;
+  let pretty = text;
+  try { pretty = JSON.stringify(JSON.parse(text), null, 2); $("resp").innerHTML = highlight(pretty); }
+  catch { $("resp").textContent = text; }
+  $("resp").classList.remove("empty"); lastText = pretty;
+}
+
+/* ---------- send ---------- */
+const history = [];
+async function send() {
+  const post = isPost(), path = post ? "/decide" : "/health", body = $("body").value;
+  $("send").disabled = true; $("send").textContent = "Sending…";
   const t = performance.now();
-  const r = await fetch("/decide", { method: "POST", headers: { "content-type": "application/json" }, body: raw ?? J(ev) });
-  let body; try { body = await r.json(); } catch { body = { _raw: "not JSON" }; }
-  return { status: r.status, body, ms: Math.round(performance.now() - t) };
+  let status = 0, text = "";
+  try {
+    const r = await fetch(path, post ? { method: "POST", headers: { "content-type": "application/json" }, body } : { cache: "no-store" });
+    status = r.status; text = await r.text();
+  } catch (e) { text = JSON.stringify({ network_error: String(e) }); }
+  const ms = Math.round(performance.now() - t);
+  show(status, ms, text);
+  $("send").disabled = false; $("send").textContent = "Send";
+  let label = path;
+  if (post) { try { const j = JSON.parse(body); label = `${j.type ?? "?"} · seq ${j.seq ?? "?"}`; } catch { label = "raw body"; } }
+  history.unshift({ post, body, label, status, ms, text });
+  renderHistory();
 }
-const tag = (b, status) => {
-  if (b.error) return `<span class="tag t-ERR">${status} ${b.error}</span>`;
-  const d = b.decision || "?";
-  return `<span class="tag t-${d}">${d}</span> <span class="muted small">${(b.reason_codes || []).join(", ")}</span>`;
-};
-
-// ---------------- event builders ----------------
-const T = (hhmm) => `2026-12-10T${hhmm}:00+06:00`;
-const ts = (m) => T(`23:${String(m).padStart(2, "0")}`);
-const cust = (id = "C-1") => ({ id, segment: "SALARIED", age_band: "26-35", account_age_days: 900, last_active_days: 1, avg_monthly_out: 30000, home_geo: "Dhaka" });
-const startEv = (sid, rules, { cap = 5, a1 = 1000, a2 = 0 } = {}) => ({
-  session_id: sid, seq: 1, type: "SESSION_START", ts: T("22:30"), received_at: T("22:30"),
-  config: { night_start: T("22:30"), night_end: "2026-12-11T04:00:00+06:00", hold_capacity_per_hour: cap, gap_timeout_ms: 1500,
-            accounts: [{ account_id: "A-1", customer_id: "C-1", balance: a1 }, { account_id: "A-2", customer_id: "C-2", balance: a2 }],
-            rules: { version: "T", default: { decision: "APPROVE", reason: "NONE" }, rules } } });
-const trEv = (sid, seq, amount, { cp = "X-1", rail = "NPSB", acc = "A-1", cid = "C-1", minute } = {}) => ({
-  session_id: sid, seq, type: "TRANSFER", ts: ts(minute ?? seq), received_at: ts(minute ?? seq), customer: cust(cid),
-  account_id: acc, amount, rail, device_id: "D-1", geo: "Dhaka", counterparty: { account_id: cp, bank: "B", name: "N", first_seen: null } });
-const loginEv = (sid, seq, geo = "Dhaka") => ({ session_id: sid, seq, type: "LOGIN", ts: ts(seq), received_at: ts(seq), customer: cust(), device_id: "D-1", geo, success: false });
-
-const LEDGER_RULES = [
-  { id: "R-1", priority: 10, enabled: true, text: "If the amount is 5000 Taka or more, decline it as an account takeover, freeze the account, and don't check any further rules." },
-  { id: "R-2", priority: 20, enabled: true, text: "If the amount is 300 Taka or more, hold it for the analysts as mule activity, and keep checking the rest." },
-  { id: "R-3", priority: 30, enabled: true, text: "If the bank's analysts have confirmed this payee as a fraudster, decline it as mule activity and keep checking the rest." },
-];
-
-// ---------------- scenarios ----------------
-const SCENARIOS = [
-  { id: "night0", name: "Night 0 replay (P-03)", spec: "Companion file: every delivery's status and body", run: async (ck) => {
-      const night = await (await fetch("/night0.json")).json();
-      const sfx = "-" + Math.random().toString(16).slice(2, 7);
-      const dels = night.deliveries.map((d) => ({ ...d, event: { ...d.event, session_id: d.event.session_id + sfx } }));
-      const GR = ["decision", "reason_codes", "matched_rules", "actions", "balance_after", "facts"];
-      const judge = (d, r) => {
-        const bad = [];
-        if (r.status !== d.status) bad.push(`status ${r.status}`);
-        for (const k of GR) if (k in d.body && J(r.body[k]) !== J(d.body[k])) bad.push(`${k}=${J(r.body[k])}`);
-        ck(`seq ${d.event.seq} ${d.event.type} → ${d.body.decision}`, !bad.length, bad.join("; "), r.ms);
-      };
-      let i = 0;
-      while (i < dels.length) {
-        const d = dels[i];
-        if (d.wave === "ooo") {
-          const blk = d.block ?? 0, g = [];
-          while (i < dels.length && dels[i].wave === "ooo" && (dels[i].block ?? 0) === blk) g.push(dels[i++]);
-          const order = (night.waves[blk] || {}).order || g.map((x) => x.event.seq);
-          const seqd = order.map((s) => g.find((x) => x.event.seq === s)).filter(Boolean);
-          const res = await Promise.all(seqd.map(async (x, k) => { await sleep(50 * k); return [x, await post(x.event)]; }));
-          res.sort((a, b) => a[0].event.seq - b[0].event.seq).forEach(([x, r]) => judge(x, r));
-        } else { judge(d, await post(d.event)); i++; }
-      }
-  } },
-  { id: "order", name: "Out-of-order & idempotency", spec: "§6 · duplicates replay the first answer · 409 PAYLOAD_MISMATCH", run: async (ck) => {
-      const s = uid("UI"); await post(startEv(s, [])); await post(loginEv(s, 2));
-      const p4 = post(loginEv(s, 4)); await sleep(50); const r3 = await post(loginEv(s, 3)); const r4 = await p4;
-      ck("seq 4 sent before 3: both answered 200 in seq order", r3.status === 200 && r4.status === 200, J([r3.status, r4.status]));
-      const d = [await post(loginEv(s, 3)), await post(loginEv(s, 3)), await post(loginEv(s, 3))];
-      ck("same seq 3× → identical answer each time", d.every((x) => x.status === r3.status && J(x.body) === J(r3.body)), "");
-      const m = await post(loginEv(s, 3, "Khulna"));
-      ck("same seq, different payload → 409 PAYLOAD_MISMATCH", m.status === 409 && m.body.error === "PAYLOAD_MISMATCH", J(m.body));
-  } },
-  { id: "gap", name: "Lost event: gap timeout & stale copy", spec: "§6.2 gap_timeout_ms = 1500 · late copy ≥ 4 s → 409 STALE_SEQ", run: async (ck) => {
-      const s = uid("UI"); await post(startEv(s, [])); await post(loginEv(s, 2));
-      const r = await post(loginEv(s, 4));
-      ck(`seq 3 lost → seq 4 answered after the gap (${(r.ms / 1000).toFixed(2)} s)`, r.status === 200 && r.ms >= 1300 && r.ms < 4000, `${r.ms} ms`);
-      await sleep(4000);
-      const st = await post(loginEv(s, 3));
-      ck("late copy of seq 3, 4 s later → 409 STALE_SEQ", st.status === 409 && st.body.error === "STALE_SEQ", J(st.body));
-  } },
-  { id: "rush", name: "Rush hour: 30 concurrent withdrawals", spec: "§3 money is real · never approve one too many", run: async (ck) => {
-      const s = uid("UI"); await post(startEv(s, [], { a1: 1000 }));
-      const res = await Promise.all(Array.from({ length: 30 }, (_, k) => post(trEv(s, k + 2, 100, { minute: 10 }))));
-      const dec = res.map((r) => r.body.decision), bal = res.map((r) => r.body.balance_after);
-      ck("balance 1000, 30 × 100 at once → exactly 10 APPROVE", dec.filter((d) => d === "APPROVE").length === 10, J(dec));
-      ck("the other 20 → DECLINE INSUFFICIENT_FUNDS", res.filter((r) => J(r.body.reason_codes) === '["INSUFFICIENT_FUNDS"]').length === 20, "");
-      ck("balance never negative, ends at 0", Math.min(...bal) === 0, J(bal));
-  } },
-  { id: "ledger", name: "Ledger: holds, capacity, verdicts, freeze", spec: "§10.1–10.5", run: async (ck) => {
-      const s = uid("UI"); await post(startEv(s, LEDGER_RULES, { cap: 1, a1: 20000, a2: 0 }));
-      let r = await post(trEv(s, 2, 100, { cp: "A-2", rail: "INTERNAL" }));
-      ck("INTERNAL transfer approved: A-1 = 19900", r.body.decision === "APPROVE" && r.body.balance_after === 19900, J(r.body));
-      r = await post(trEv(s, 3, 400, { cp: "X-9" }));
-      ck("rule R-2 → HOLD, amount reserved (19500)", r.body.decision === "HOLD" && J(r.body.matched_rules) === '["R-2"]' && r.body.balance_after === 19500, J(r.body));
-      ck("facts list what the rules read", J(r.body.facts) === '{"counterparty.confirmed_fraud":false}', J(r.body.facts));
-      r = await post(trEv(s, 4, 500, { cp: "X-8" }));
-      ck("2nd HOLD this hour, capacity 1 → APPROVE HOLD_CAPACITY_EXCEEDED", r.body.decision === "APPROVE" && J(r.body.reason_codes) === '["HOLD_CAPACITY_EXCEEDED"]' && J(r.body.matched_rules) === '["R-2"]' && r.body.balance_after === 19000, J(r.body));
-      await post({ session_id: s, seq: 5, type: "ANALYST_VERDICT", ts: ts(5), received_at: ts(5), ref_seq: 3, verdict: "FRAUD" });
-      r = await post(trEv(s, 6, 50, { cp: "X-9" }));
-      ck("FRAUD verdict: hold released (19400) and payee confirmed → R-3 DECLINE", r.body.decision === "DECLINE" && r.body.balance_after === 19400 && r.body.facts["counterparty.confirmed_fraud"] === true, J(r.body));
-      r = await post(trEv(s, 7, 100, { acc: "A-2", cid: "C-2" }));
-      ck("receiver A-2 really got the INTERNAL credit", r.body.decision === "APPROVE" && r.body.balance_after === 0, J(r.body));
-      r = await post(trEv(s, 8, 6000));
-      ck("R-1 → DECLINE + FREEZE action", r.body.decision === "DECLINE" && J(r.body.actions) === '[{"type":"FREEZE","account_id":"A-1"}]', J(r.body));
-      r = await post(trEv(s, 9, 10));
-      ck("next money-out → DECLINE ACCOUNT_FROZEN", J(r.body.reason_codes) === '["ACCOUNT_FROZEN"]', J(r.body));
-      r = await post({ session_id: s, seq: 10, type: "SALARY_CREDIT", ts: ts(10), received_at: ts(10), customer: cust(), account_id: "A-1", amount: 1000, source: "ACME" });
-      ck("salary still credited to the frozen account (20400)", r.body.decision === "APPROVE" && r.body.balance_after === 20400, J(r.body));
-  } },
-  { id: "iso", name: "Isolation between nights", spec: "§2 nothing carries over between sessions", run: async (ck) => {
-      const a = uid("UI"), b = uid("UI");
-      await post(startEv(a, [], { a1: 500 })); await post(startEv(b, [], { a1: 9000 }));
-      const r = await Promise.all([post(trEv(a, 2, 400)), post(trEv(b, 2, 400)), post(trEv(a, 3, 400))]);
-      ck("same account ids, separate balances (100 / 8600)", r[0].body.balance_after === 100 && r[1].body.balance_after === 8600, J(r.map((x) => x.body.balance_after)));
-      ck("night A runs out of money on its own", J(r[2].body.reason_codes) === '["INSUFFICIENT_FUNDS"]', J(r[2].body));
-  } },
-  { id: "val", name: "Validation errors", spec: "§8.4 status + error code · a 400 never uses up its seq", run: async (ck) => {
-      const s = uid("UI"); await post(startEv(s, []));
-      const cases = [
-        ["unknown session", loginEv("NOPE-" + s, 2), 400, "UNKNOWN_SESSION"],
-        ["unknown account", { ...trEv(s, 2, 10), account_id: "A-404" }, 400, "UNKNOWN_ACCOUNT"],
-        ["unknown rail", { ...trEv(s, 2, 10), rail: "SWIFT" }, 400, "INVALID_FIELD"],
-        ["amount 0", trEv(s, 2, 0), 400, "INVALID_FIELD"],
-        ["amount as text", { ...trEv(s, 2, 10), amount: "10" }, 400, "INVALID_FIELD"],
-        ["bad timestamp", { ...loginEv(s, 2), ts: "2026-12-10 23:00" }, 400, "INVALID_FIELD"],
-        ["unknown type", { ...loginEv(s, 2), type: "TELEPORT" }, 400, "UNKNOWN_TYPE"],
-        ["missing field", (() => { const e = loginEv(s, 2); delete e.geo; return e; })(), 400, "MISSING_FIELD"],
-        ["null field", { ...loginEv(s, 2), device_id: null }, 400, "MISSING_FIELD"],
-      ];
-      for (const [n, e, st, code] of cases) { const r = await post(e); ck(`${n} → ${st} ${code}`, r.status === st && r.body.error === code, `${r.status} ${J(r.body)}`); }
-      const m = await post(null, "{oops"); ck("body is not JSON → 400 MALFORMED_JSON", m.status === 400 && m.body.error === "MALFORMED_JSON", J(m.body));
-      const ok = await post(loginEv(s, 2)); ck("after all those 400s, seq 2 is still free", ok.status === 200, J(ok.body));
-  } },
-];
-
-function renderSuite() {
-  $("suite").innerHTML = SCENARIOS.map((s) => `
-    <div class="scn" id="scn-${s.id}">
-      <div class="scn-h"><b>${s.name}</b><span class="muted small">${s.spec}</span>
-        <span class="score muted" id="sc-${s.id}">–</span><button class="ghost" data-run="${s.id}">Run</button></div>
-      <div class="scn-b"><table><tbody id="tb-${s.id}"></tbody></table></div>
-    </div>`).join("");
-  document.querySelectorAll("[data-run]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); runScenario(b.dataset.run); });
-  document.querySelectorAll(".scn-h").forEach((h) => h.onclick = () => h.parentElement.classList.toggle("open"));
+function renderHistory() {
+  $("hist").innerHTML = history.slice(0, 50).map((h, i) => {
+    let d = ""; try { const j = JSON.parse(h.text); d = j.decision || j.error || j.status || ""; } catch {}
+    return `<tr data-i="${i}"><td class="m">${h.post ? "POST" : "GET"}</td><td>${esc(h.label)}</td><td><span class="badge ${badge(h.status)}">${h.status || "ERR"}</span></td><td>${esc(String(d))}</td><td class="m">${h.ms} ms</td></tr>`;
+  }).join("");
+  document.querySelectorAll("#hist tr").forEach((tr) => tr.onclick = () => {
+    const h = history[+tr.dataset.i];
+    $("method").value = h.post ? "POST" : "GET"; syncMethod();
+    if (h.post) $("body").value = h.body;
+    show(h.status, h.ms, h.text); validate();
+  });
 }
-async function runScenario(id) {
-  const s = SCENARIOS.find((x) => x.id === id), tb = $("tb-" + id), sc = $("sc-" + id);
-  tb.innerHTML = ""; sc.className = "score muted"; sc.textContent = "running…"; $("scn-" + id).classList.add("open");
-  let pass = 0, n = 0;
-  const ck = (name, ok, detail, ms) => {
-    n++; if (ok) pass++;
-    const tr = document.createElement("tr");
-    tr.innerHTML = `<td style="width:70px" class="${ok ? "ok" : "bad"}"><b>${ok ? "PASS" : "FAIL"}</b></td><td>${name}${ok || !detail ? "" : `<div class="bad small"><code>${detail.replace(/</g, "&lt;")}</code></div>`}</td><td class="muted small" style="width:70px">${ms != null ? ms + " ms" : ""}</td>`;
-    tb.appendChild(tr);
-  };
-  try { await s.run(ck); } catch (e) { ck("scenario crashed", false, String(e)); }
-  sc.textContent = `${pass}/${n}`; sc.className = "score " + (pass === n ? "ok" : "bad");
-  return [pass, n];
-}
-$("runall").onclick = async () => {
-  $("runall").disabled = true; $("total").className = "score muted"; $("total").textContent = "running…";
-  const res = await Promise.all(SCENARIOS.map((s) => runScenario(s.id)));
-  const p = res.reduce((a, r) => a + r[0], 0), n = res.reduce((a, r) => a + r[1], 0);
-  $("total").textContent = `${p}/${n} checks passed`; $("total").className = "score " + (p === n ? "ok" : "bad");
-  $("runall").disabled = false;
-};
-renderSuite();
+$("send").onclick = send;
+$("copy").onclick = () => { if (lastText) navigator.clipboard.writeText(lastText); };
 
-// ---------------- playground ----------------
-const P = { sid: null, started: false };
-const N0_RULE = "If the customer's SIM was swapped 60 minutes ago or less, and it's a transfer to a payee they have never paid before, and on top of both of those either the amount is 50000 Taka or more or the account has already sent 1 or more outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 10 minutes before this one, then decline it as an account takeover, freeze the account, and don't check any further rules.";
-const N0_RULE3 = "If the customer has failed to log in 2 or more times in the 45 minutes before this event, and their SIM was swapped 60 minutes ago or less, hold it for the analysts as an account takeover, and keep checking the rest.";
-$("p-acc").value = J([{ account_id: "A-113", customer_id: "C-113", balance: 80000 }, { account_id: "A-200", customer_id: "C-200", balance: 5000 }]).replace(/},{/g, "},\n {");
-$("p-rules").value = JSON.stringify({ version: "R-1", default: { decision: "APPROVE", reason: "NONE" },
-  rules: [{ id: "R-ATO-02", priority: 10, enabled: true, text: N0_RULE }, { id: "R-ATO-03", priority: 20, enabled: true, text: N0_RULE3 }] }, null, 2);
-
-const PC = { id: "C-113", segment: "SALARIED", age_band: "26-35", account_age_days: 1460, last_active_days: 1, avg_monthly_out: 30000, home_geo: "Rajshahi" };
-const TPL = {
-  "LOGIN (failed)": () => ({ type: "LOGIN", customer: PC, device_id: "D-ff02", geo: "Dhaka", success: false }),
-  "LOGIN (ok)": () => ({ type: "LOGIN", customer: PC, device_id: "D-ff02", geo: "Rajshahi", success: true }),
-  "SIM_SWAP": () => ({ type: "SIM_SWAP", customer: PC }),
-  "DEVICE_CHANGE": () => ({ type: "DEVICE_CHANGE", customer: PC, old_device_id: "D-ff02", new_device_id: "D-9a11" }),
-  "PASSWORD_RESET": () => ({ type: "PASSWORD_RESET", customer: PC, device_id: "D-ff02", method: "CALL_CENTER" }),
-  "BENEFICIARY_ADD": () => ({ type: "BENEFICIARY_ADD", customer: PC, beneficiary: { account_id: "X-771", bank: "Eastern Bank", name: "Rakib Traders" } }),
-  "TRANSFER (new payee, 15000)": () => ({ type: "TRANSFER", customer: PC, account_id: "A-113", amount: 15000, rail: "NPSB", device_id: "D-ff02", geo: "Dhaka",
-      counterparty: { account_id: "X-771", bank: "Eastern Bank", name: "Rakib Traders", first_seen: null }, memo: "invest bonus" }),
-  "TRANSFER (new payee, 60000)": () => ({ type: "TRANSFER", customer: PC, account_id: "A-113", amount: 60000, rail: "NPSB", device_id: "D-ff02", geo: "Dhaka",
-      counterparty: { account_id: "X-771", bank: "Eastern Bank", name: "Rakib Traders", first_seen: null } }),
-  "TRANSFER (INTERNAL to A-200)": () => ({ type: "TRANSFER", customer: PC, account_id: "A-113", amount: 1000, rail: "INTERNAL", device_id: "D-ff02", geo: "Rajshahi",
-      counterparty: { account_id: "A-200", bank: "Byte City Bank", name: "Sister", first_seen: "2026-03-01" } }),
-  "MFS_CASHOUT": () => ({ type: "MFS_CASHOUT", customer: PC, account_id: "A-113", amount: 5000, agent_id: "AG-7", geo: "Dhaka", memo: "bkash" }),
-  "CARD_TXN": () => ({ type: "CARD_TXN", customer: PC, account_id: "A-113", amount: 90, card_id: "K-1", merchant: { id: "M-1", category: "GROCERY", country: "BD" }, entry_mode: "ONLINE" }),
-  "BILL_PAY": () => ({ type: "BILL_PAY", customer: PC, account_id: "A-113", amount: 1200, biller_category: "ELECTRICITY" }),
-  "SALARY_CREDIT": () => ({ type: "SALARY_CREDIT", customer: PC, account_id: "A-113", amount: 30000, source: "ACME Ltd" }),
-  "REMITTANCE_IN": () => ({ type: "REMITTANCE_IN", customer: PC, account_id: "A-113", amount: 25000, source_country: "MY" }),
-  "ANALYST_VERDICT": () => ({ type: "ANALYST_VERDICT", ref_seq: 2, verdict: "FRAUD" }),
-  "RULES_UPDATE (uses the ruleset box)": () => ({ type: "RULES_UPDATE", rules: JSON.parse($("p-rules").value) }),
-  "SESSION_END": () => ({ type: "SESSION_END" }),
-};
-for (const k of Object.keys(TPL)) { const o = document.createElement("option"); o.textContent = k; $("p-tpl").appendChild(o); }
-$("p-tpl").value = "SIM_SWAP";
-
-const clockTs = () => T($("p-clock").value || "23:00");
-function fillBody() {
-  const x = TPL[$("p-tpl").value]();
-  const ev = { session_id: P.sid, seq: Number($("p-seq").value), type: x.type, ts: clockTs(), received_at: clockTs(), ...x };
-  $("p-body").value = JSON.stringify(ev, null, 2);
-}
-$("p-tpl").onchange = fillBody;
-function newSid() { P.sid = uid("PLAY"); $("p-sid").value = P.sid; P.started = false; $("p-seq").value = 2; $("p-clock").value = "23:00";
-  $("p-tl").querySelector("tbody").innerHTML = ""; $("p-state").textContent = "Start a night to see balances, holds and the compiled rules."; fillBody(); }
-$("p-newsid").onclick = newSid;
-$("p-sid").onchange = () => { P.sid = $("p-sid").value.trim(); fillBody(); };
-
-function showResp(r) {
-  const good = r.status === 200;
-  $("p-stat").innerHTML = `<span class="${good ? "ok" : "bad"}"><b>HTTP ${r.status}</b></span> <span class="muted">· ${r.ms} ms</span> &nbsp; ${tag(r.body, r.status)}`;
-  $("p-resp").classList.remove("hidden"); $("p-resp").textContent = JSON.stringify(r.body, null, 2);
-}
-function addTl(ev, r) {
-  const tr = document.createElement("tr");
-  const clock = ev && ev.ts ? ev.ts.slice(11, 16) : "";
-  tr.innerHTML = `<td>${ev ? ev.seq : "?"}</td><td class="muted">${clock}</td><td><code>${ev ? ev.type : "raw"}</code></td><td>${tag(r.body, r.status)}</td><td>${r.body.balance_after ?? ""}</td><td class="muted">${r.ms}</td>`;
-  $("p-tl").querySelector("tbody").prepend(tr);
-}
-function addMinutes(hhmm, m) { let [h, mi] = hhmm.split(":").map(Number); mi += m; h += Math.floor(mi / 60); mi %= 60; h %= 24; return `${String(h).padStart(2, "0")}:${String(mi).padStart(2, "0")}`; }
-
-$("p-start").onclick = async () => {
-  let accounts, rules;
-  try { accounts = JSON.parse($("p-acc").value); rules = JSON.parse($("p-rules").value); }
-  catch (e) { $("p-stat").innerHTML = `<span class="bad">Accounts or ruleset is not valid JSON: ${e.message}</span>`; return; }
-  P.sid = $("p-sid").value.trim() || uid("PLAY"); $("p-sid").value = P.sid;
-  const ev = { session_id: P.sid, seq: 1, type: "SESSION_START", ts: T("22:30"), received_at: T("22:30"),
-    config: { night_start: T("22:30"), night_end: "2026-12-11T04:00:00+06:00", hold_capacity_per_hour: Number($("p-cap").value) || 5, gap_timeout_ms: 1500, accounts, rules } };
-  $("p-start").disabled = true;
-  const r = await post(ev); showResp(r); addTl(ev, r);
-  $("p-start").disabled = false;
-  if (r.status === 200) { P.started = true; $("p-seq").value = 2; fillBody(); refreshState(true); }
-};
-
-$("p-send").onclick = async () => {
-  let ev = null; try { ev = JSON.parse($("p-body").value); } catch {}
-  if (ev && $("p-own").checked && typeof ev === "object") {
-    ev.session_id = P.sid; ev.seq = Number($("p-seq").value); ev.ts = clockTs(); ev.received_at = clockTs();
-    $("p-body").value = JSON.stringify(ev, null, 2);
-  }
-  $("p-send").disabled = true;
-  const r = ev ? await post(ev) : await post(null, $("p-body").value);
-  $("p-send").disabled = false;
-  showResp(r); addTl(ev, r);
-  if (r.status === 200 && ev && ev.seq === Number($("p-seq").value)) {
-    $("p-seq").value = ev.seq + 1; $("p-clock").value = addMinutes($("p-clock").value, 5);
-    if ($("p-own").checked) fillBody();
-  }
-  refreshState();
-};
-
-async function refreshState(waitCompile) {
-  if (!P.sid) return;
-  for (let k = 0; k < (waitCompile ? 10 : 1); k++) {
-    const r = await fetch("/inspect/" + encodeURIComponent(P.sid), { cache: "no-store" });
-    if (!r.ok) { $("p-state").innerHTML = `<span class="muted">No such night on the server yet.</span>`; return; }
-    const s = await r.json(); renderState(s);
-    if (!(s.compiled_rules && s.compiled_rules.compiling)) return;
-    await sleep(800);
-  }
-}
-$("p-refresh").onclick = () => refreshState();
-function renderState(s) {
-  const bal = Object.entries(s.balances).map(([a, b]) => `<code>${a}</code> ${b.toLocaleString()} ৳${s.frozen.includes(a) ? ' <span class="tag t-DECLINE">FROZEN</span>' : ""}`).join("<br>");
-  const holds = Object.entries(s.open_holds).map(([q, h]) => `seq ${q}: ${h.amount} from <code>${h.acc}</code>`).join("<br>") || '<span class="muted">none</span>';
-  const cr = s.compiled_rules;
-  let rulesHtml = '<span class="muted">none</span>';
-  if (cr && cr.compiling) rulesHtml = '<span class="warn">compiling with Gemini…</span>';
-  else if (cr) rulesHtml = (cr.rules || []).map((r) => `<div style="margin-bottom:8px"><b><code>${r.id}</code></b> → <span class="tag t-${r.then.decision}">${r.then.decision}</span> <span class="muted small">${r.then.reason}${r.then.freeze ? " · freeze" : ""} · ${r.stop ? "stop" : "continue"}</span><pre>${JSON.stringify(r.when, null, 1)}</pre></div>`).join("")
-      + ((cr.failed || []).length ? `<div class="bad small">not compiled: ${cr.failed.join(", ")}</div>` : "");
-  $("p-state").innerHTML = `<div class="kv">
-    <div>next seq</div><div>${s.next_seq}${s.waiting.length ? ` · waiting: ${s.waiting.join(", ")}` : ""}${s.given_up.length ? ` · given up: ${s.given_up.join(", ")}` : ""}</div>
-    <div>balances</div><div>${bal}</div>
-    <div>open holds</div><div>${holds}</div>
-    <div>holds used</div><div>${Object.entries(s.holds_used_per_hour).map(([h, n]) => `${h.slice(11)}: ${n}/${s.hold_capacity_per_hour}`).join(", ") || `0/${s.hold_capacity_per_hour}`}</div>
-    <div>confirmed fraud payees</div><div>${s.confirmed_fraud_payees.map((x) => `<code>${x}</code>`).join(", ") || '<span class="muted">none</span>'}</div>
-  </div><h3>Compiled rules (English → JSON)</h3>${rulesHtml}`;
-}
-newSid();
+$("body").value = JSON.stringify(EXAMPLES["1 · SESSION_START"], null, 2);
+syncMethod();
 </script>
 </body>
 </html>
