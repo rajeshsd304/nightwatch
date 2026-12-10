@@ -113,6 +113,11 @@ def client():
 
 def _load_cache():
     try:
+        with open(os.path.join(os.path.dirname(__file__), "seed_cache.json")) as f:
+            _cache.update(json.load(f))
+    except Exception:
+        log.exception("seed cache load failed")
+    try:
         with open(CACHE_FILE) as f:
             _cache.update(json.load(f))
     except Exception:
@@ -329,10 +334,13 @@ def ruleset_key(rules):
     return h(json.dumps(rules, sort_keys=True, ensure_ascii=False))
 
 
-def start(rules):
-    """Begin compiling a ruleset (idempotent). Returns the asyncio.Task."""
+def start(rules, retry=False):
+    """Begin compiling a ruleset (idempotent). Returns the asyncio.Task.
+    retry=True starts a new attempt if the previous one finished with failed rules."""
     k = ruleset_key(rules)
     t = _rulesets.get(k)
+    if t is not None and retry and t.done() and not t.cancelled() and t.result().get("failed"):
+        t = None
     if t is None:
         t = asyncio.ensure_future(_compile_ruleset(rules))
         _rulesets[k] = t

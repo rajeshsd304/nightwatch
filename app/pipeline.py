@@ -31,16 +31,22 @@ async def _ruleset(sess):
     rs = sess.ruleset
     if rs is None:
         return {"default": {"decision": "APPROVE", "reason": "NONE"}, "rules": []}
-    task, default = rs
+    task, default, rules = rs
     try:
-        return await asyncio.wait_for(asyncio.shield(task), RULES_WAIT)
+        res = await asyncio.wait_for(asyncio.shield(task), RULES_WAIT)
     except Exception:
         log.error("ruleset not ready sid=%s; using default only", sess.sid)
         return {"default": default, "rules": []}
+    if res.get("failed"):
+        # some rules failed to compile (e.g. rate limit): retry in the background for later events
+        new = compiler.start(rules, retry=True)
+        if new is not task:
+            sess.ruleset = (new, default, rules)
+    return res
 
 
 def _set_ruleset(sess, rules):
-    sess.ruleset = (compiler.start(rules), rules.get("default", {"decision": "APPROVE", "reason": "NONE"}))
+    sess.ruleset = (compiler.start(rules), rules.get("default", {"decision": "APPROVE", "reason": "NONE"}), rules)
 
 
 def _explain(decision, reasons, matched, facts, extra=""):

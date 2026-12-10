@@ -1,0 +1,396 @@
+{
+"424744719d4a8554b322486e3511cc4f55590b73dca42e97590747cc2a34efb6": {
+"when": {
+"all": [
+{
+"fact": "f.mins_since_sim_swap",
+"op": "lte",
+"value": 60
+},
+{
+"fact": "counterparty.is_new",
+"op": "eq",
+"value": true
+},
+{
+"any": [
+{
+"fact": "event.amount",
+"op": "gte",
+"value": 50000
+},
+{
+"fact": "f.out_count_10m",
+"op": "gte",
+"value": 1
+}
+]
+}
+]
+},
+"then": {
+"decision": "DECLINE",
+"reason": "ACCOUNT_TAKEOVER",
+"freeze": true
+},
+"stop": true
+},
+"09e81f09f6d8e274c10ba544b487648833f60ffbd5d628362784a6a9d1ffa8bf": {
+"when": {
+"all": [
+{
+"fact": "f.failed_logins_45m",
+"op": "gte",
+"value": 2
+},
+{
+"fact": "f.mins_since_sim_swap",
+"op": "lte",
+"value": 60
+}
+]
+},
+"then": {
+"decision": "HOLD",
+"reason": "ACCOUNT_TAKEOVER",
+"freeze": false
+},
+"stop": false
+},
+"64b520f3bb50ef733ebb30a8140935b2b3d740ea550772c73a105f88ca8c6e0c": {
+"when": {
+"fact": "f.senders_to_cp_60m",
+"op": "gte",
+"value": 3
+},
+"then": {
+"decision": "HOLD",
+"reason": "MULE_ACTIVITY",
+"freeze": false
+},
+"stop": false
+},
+"8caadd9fe27891d522c04886cbfd83b7ce37db8eb32496b7a7d720b6271636b5": {
+"when": {
+"all": [
+{
+"not": {
+"fact": "event.merchant.country",
+"op": "in",
+"value": [
+"BD"
+]
+}
+},
+{
+"fact": "f.card_txn_15m",
+"op": "gte",
+"value": 4
+}
+]
+},
+"then": {
+"decision": "DECLINE",
+"reason": "CARD_TESTING",
+"freeze": false
+},
+"stop": false
+},
+"69ac57964f8c07222179ced9ca3e48abdec478eb65c1395f503904a3cc0673f2": {
+"when": {
+"fact": "undefined.risk_score",
+"op": "gt",
+"value": 80
+},
+"then": {
+"decision": "APPROVE",
+"reason": "NONE",
+"freeze": false
+},
+"stop": true
+},
+"5f77c4fc1e471398091fa28255d096b938029d3f27db989523f61247dc4403cb": {
+"when": {
+"all": [
+{
+"fact": "event.memo",
+"op": "contains_any",
+"value": [
+"gift card",
+"OTP"
+]
+},
+{
+"fact": "event.customer.age_band",
+"op": "eq",
+"value": "60+"
+}
+]
+},
+"then": {
+"decision": "HOLD",
+"reason": "SOCIAL_ENGINEERING_SCAM",
+"freeze": false
+},
+"stop": false
+},
+"1e0cdba0d2afe0f86b07990791166fd07132cce7fc33909ae5129c966de73a20": {
+"when": {
+"all": [
+{
+"fact": "f.card_30m",
+"op": "gte",
+"value": 3
+},
+{
+"fact": "f.card_max_120m",
+"op": "gte",
+"value": 5000
+}
+]
+},
+"then": {
+"decision": "DECLINE",
+"reason": "CARD_TESTING",
+"freeze": false
+},
+"stop": true
+},
+"83ec5eabfdcf9f5549d203c78155c7d4b16468c92e46ba526306eeba051dfcb6": {
+"when": {
+"fact": "f.out_sum_30m_inc",
+"op": "gt",
+"value": 100000
+},
+"then": {
+"decision": "HOLD",
+"reason": "MULE_ACTIVITY",
+"freeze": false
+},
+"stop": false
+},
+"8fad93edc4f20c4f862243693c3f944af591811704bbe2367b59f0cc6024a4e9": {
+"when": {
+"fact": "f.out_sum_30m",
+"op": "gt",
+"value": 100000
+},
+"then": {
+"decision": "HOLD",
+"reason": "MULE_ACTIVITY",
+"freeze": false
+},
+"stop": false
+},
+"2f8076acfdde231fa25416717a686fbbe5ffa4a7c74106a9483dde4e643f2ca9": {
+"when": {
+"fact": "f.failed_25m",
+"op": "gte",
+"value": 3
+},
+"then": {
+"decision": "DECLINE",
+"reason": "ACCOUNT_TAKEOVER",
+"freeze": false
+},
+"stop": false
+},
+"2316b5585518487ddc706eb60c0af5852246ec3961ce49c3d10ca7c466bad140": {
+"when": {
+"fact": "undefined.failed_logins_15m",
+"op": "gte",
+"value": 2
+},
+"then": {
+"decision": "DECLINE",
+"reason": "ACCOUNT_TAKEOVER",
+"freeze": false
+},
+"stop": false
+},
+"af8d862d5cca36979266a95d3f25334c3bfe7b313f687a04bd5fbcac4b50dbf1": {
+"when": {
+"all": [
+{
+"fact": "event.customer.last_active_days",
+"op": "gte",
+"value": 365
+},
+{
+"fact": "event.rail",
+"op": "eq",
+"value": "RTGS"
+},
+{
+"not": {
+"any": [
+{
+"fact": "txn.geo_is_home",
+"op": "eq",
+"value": true
+},
+{
+"fact": "event.counterparty.bank",
+"op": "eq",
+"value": "Sonali Bank"
+}
+]
+}
+}
+]
+},
+"then": {
+"decision": "HOLD",
+"reason": "DORMANT_REACTIVATION",
+"freeze": false
+},
+"stop": false
+},
+"b0300413fbaa4ab04be130685515250b13be03fdab9133f6b42d6cdd59d92e2a": {
+"when": {
+"fact": "counterparty.is_new",
+"op": "eq",
+"value": 1
+},
+"then": {
+"decision": "APPROVE",
+"reason": "NONE",
+"freeze": false
+},
+"stop": true
+},
+"08d6ba29e1a1aa2db14bece0b7c1f659749bcb3d0694d03758ae82771c8288de": {
+"when": {
+"all": [
+{
+"fact": "f.last_memo",
+"op": "is_missing",
+"value": null
+},
+{
+"fact": "event.amount",
+"op": "eq",
+"value": "7000"
+}
+]
+},
+"then": {
+"decision": "HOLD",
+"reason": "SOCIAL_ENGINEERING_SCAM",
+"freeze": false
+},
+"stop": false
+},
+"53413ed1bc9b08c5c9be654ba194849a575b6f5b6f403f33b57af613a61c557c": {
+"when": {
+"all": [
+{
+"fact": "f.payers_60m",
+"op": "gte",
+"value": 4
+},
+{
+"fact": "event.customer.segment",
+"op": "not_in",
+"value": [
+"BUSINESS"
+]
+}
+]
+},
+"then": {
+"decision": "DECLINE",
+"reason": "MULE_ACTIVITY",
+"freeze": true
+},
+"stop": true
+},
+"7a0bb89be4dc28aefb0d7c9619d40567e1c6c663db01aec77e93b964be94bce1": {
+"when": {
+"fact": "txn.hour",
+"op": "in",
+"value": []
+},
+"then": {
+"decision": "APPROVE",
+"reason": "NONE",
+"freeze": false
+},
+"stop": false
+},
+"ffe32ecfec7af5d5839235cc30b35c15b74a3630709ef97415bf00c8148e1dc6": {
+"when": {
+"all": [
+{
+"fact": "f.mins_since_sim_swap",
+"op": "lte",
+"value": 60
+},
+{
+"fact": "counterparty.is_new",
+"op": "eq",
+"value": true
+},
+{
+"any": [
+{
+"fact": "event.amount",
+"op": "gte",
+"value": 50000
+},
+{
+"fact": "f.out_count_10m",
+"op": "gte",
+"value": 1
+}
+]
+}
+]
+},
+"then": {
+"decision": "DECLINE",
+"reason": "ACCOUNT_TAKEOVER",
+"freeze": true
+},
+"stop": true
+},
+"4a0d2646b0f2e25b90fe95ec5df7fccd37727da20fd05448102530482ec8f341": {
+"when": {
+"fact": "event.amount",
+"op": "gte",
+"value": 5000
+},
+"then": {
+"decision": "DECLINE",
+"reason": "ACCOUNT_TAKEOVER",
+"freeze": true
+},
+"stop": true
+},
+"216bab79285f232a27436b4e63fd1e79617f9bc7195bacf47ba4e19d626fe871": {
+"when": {
+"fact": "event.amount",
+"op": "gte",
+"value": 300
+},
+"then": {
+"decision": "HOLD",
+"reason": "MULE_ACTIVITY",
+"freeze": false
+},
+"stop": false
+},
+"ee7805ad424f1d29583137bb6ed9c904f4daad73d98828e04c1118a6c992cdab": {
+"when": {
+"fact": "counterparty.confirmed_fraud",
+"op": "eq",
+"value": true
+},
+"then": {
+"decision": "DECLINE",
+"reason": "MULE_ACTIVITY",
+"freeze": false
+},
+"stop": false
+}
+}
