@@ -4,3 +4,4 @@ __pycache__/
 *.pyc
 cache/
 .DS_Store
+.hf_token

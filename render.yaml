@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: nightwatch
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: NW_STATE_DIR
+        value: /tmp/nw
+      - key: NW_CACHE
+        value: /tmp/nw/compiled.json

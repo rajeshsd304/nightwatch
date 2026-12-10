@@ -4,3 +4,4 @@ __pycache__/
 *.pyc
 cache/
 .git/
+.hf_token
