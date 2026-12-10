@@ -13,11 +13,13 @@ from .features import is_known
 
 log = logging.getLogger("nightwatch")
 
-PROVIDER = os.environ.get("NW_PROVIDER") or ("gemini" if os.environ.get("GEMINI_API_KEY") else "anthropic")
-MODEL = os.environ.get("NW_MODEL") or ("gemini-3.5-flash" if PROVIDER == "gemini" else "claude-opus-5-5")
+PROVIDER = os.environ.get("NW_PROVIDER") or ("groq" if os.environ.get("GROQ_API_KEY") else
+                                            "gemini" if os.environ.get("GEMINI_API_KEY") else "anthropic")
+MODEL = os.environ.get("NW_MODEL") or {"groq": "openai/gpt-oss-120b", "gemini": "gemini-3.5-flash"}.get(PROVIDER, "claude-opus-5-5")
+GROQ_MODELS = os.environ.get("NW_GROQ_MODELS", "openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b").split(",")
 GEMINI_THINKING = os.environ.get("NW_THINKING", "1024")  # thinking budget tokens, or a level name
 EFFORT = os.environ.get("NW_EFFORT", "low")
-CHUNK = int(os.environ.get("NW_CHUNK", "1"))  # rules per LLM call; 1 = one parallel call per rule (fastest)
+CHUNK = int(os.environ.get("NW_CHUNK", "12" if os.environ.get("GROQ_API_KEY") else "1"))  # rules per LLM call; 1 = one parallel call per rule (fastest)
 CACHE_FILE = os.environ.get("NW_CACHE", "cache/compiled.json")
 
 DECISIONS = {"APPROVE", "HOLD", "DECLINE"}
@@ -237,25 +239,84 @@ def rate_limited():
     return time.monotonic() < _limited_until
 
 
+_dead_until: dict = {}  # provider/model -> monotonic time; skipped while its daily quota is gone
+
+
+def _chain():
+    out = []
+    if os.environ.get("GROQ_API_KEY"):
+        out += [("groq", m.strip()) for m in GROQ_MODELS if m.strip()]
+    if os.environ.get("GEMINI_API_KEY"):
+        out.append(("gemini", MODEL if PROVIDER == "gemini" else "gemini-3.5-flash"))
+    if os.environ.get("ANTHROPIC_API_KEY"):
+        out.append(("anthropic", MODEL if PROVIDER == "anthropic" else "claude-opus-5-5"))
+    return out
+
+
 async def _call(prompt):
-    global _limited_until
-    for attempt in range(3):
+    """Try each configured provider in turn; a provider out of daily quota is skipped for a while."""
+    last = None
+    for prov, model in _chain():
+        if time.monotonic() < _dead_until.get((prov, model), 0):
+            continue
         try:
-            if PROVIDER == "gemini":
-                return await _llm_gemini(prompt)
-            return await _llm_anthropic(prompt)
+            return await _call_one(prov, model, prompt)
+        except Exception as e:
+            msg = str(e)
+            last = e
+            low = msg.lower()
+            if "per day" in low or "PerDay" in msg or "(tpd)" in low or "(rpd)" in low:
+                _dead_until[(prov, model)] = time.monotonic() + 3600
+            elif "per minute" in low or "(tpm)" in low or "(rpm)" in low:
+                _dead_until[(prov, model)] = time.monotonic() + 20
+            log.warning("provider %s/%s failed: %s", prov, model, msg[:160])
+    raise last or RuntimeError("no LLM provider configured")
+
+
+async def _call_one(prov, model, prompt):
+    global _limited_until
+    for attempt in range(2):
+        try:
+            if prov == "groq":
+                return await _llm_groq(prompt, model)
+            if prov == "gemini":
+                return await _llm_gemini(prompt, model)
+            return await _llm_anthropic(prompt, model)
         except Exception as e:
             msg = str(e)
             if "429" in msg or "RESOURCE_EXHAUSTED" in msg:
                 _limited_until = time.monotonic() + 180
-            if ("429" in msg or "RESOURCE_EXHAUSTED" in msg or "overloaded" in msg.lower()) and attempt < 2:
+            daily = "per day" in msg.lower() or "PerDay" in msg or prov == "groq"
+            if ("429" in msg or "RESOURCE_EXHAUSTED" in msg or "overloaded" in msg.lower()) and attempt < 1 and not daily:
                 log.warning("rate limited, retrying: %s", msg[:120])
-                await asyncio.sleep(1.5 * (attempt + 1))
+                await asyncio.sleep(1.0)
                 continue
             raise
 
 
-async def _llm_gemini(prompt):
+_http = None
+
+
+async def _llm_groq(prompt, model):
+    global _http
+    import httpx
+    if _http is None:
+        _http = httpx.AsyncClient(timeout=httpx.Timeout(12.0, connect=5.0))
+    body = {"model": model, "temperature": 0, "max_completion_tokens": 6000,
+            "response_format": {"type": "json_object"},
+            "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}]}
+    if "gpt-oss" in model:
+        body["reasoning_effort"] = os.environ.get("NW_REASONING", "medium")
+    elif "qwen" in model:
+        body["reasoning_format"] = "hidden"
+    r = await _http.post("https://api.groq.com/openai/v1/chat/completions", json=body,
+                         headers={"Authorization": "Bearer " + os.environ["GROQ_API_KEY"]})
+    if r.status_code != 200:
+        raise RuntimeError(f"{r.status_code} {r.text[:300]}")
+    return extract_json(r.json()["choices"][0]["message"]["content"] or "")
+
+
+async def _llm_gemini(prompt, model=None):
     global _gclient
     from google import genai
     from google.genai import types
@@ -269,19 +330,19 @@ async def _llm_gemini(prompt):
         max_output_tokens=8000, thinking_config=thinking)
     try:
         resp = await asyncio.wait_for(
-            _gclient.aio.models.generate_content(model=MODEL, contents=prompt, config=cfg), 15)
+            _gclient.aio.models.generate_content(model=model or MODEL, contents=prompt, config=cfg), 12)
     except Exception as e:
         if "thinking" not in str(e).lower():
             raise
         cfg.thinking_config = None  # model without thinking controls
         resp = await asyncio.wait_for(
-            _gclient.aio.models.generate_content(model=MODEL, contents=prompt, config=cfg), 15)
+            _gclient.aio.models.generate_content(model=model or MODEL, contents=prompt, config=cfg), 12)
     return extract_json(resp.text or "")
 
 
-async def _llm_anthropic(prompt):
+async def _llm_anthropic(prompt, model=None):
     resp = await client().beta.messages.create(
-        model=MODEL,
+        model=model or MODEL,
         max_tokens=8000,
         betas=["server-side-fallback-2026-07-01"],
         fallbacks="default",
