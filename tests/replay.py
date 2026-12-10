@@ -10,7 +10,7 @@ import uuid
 
 import httpx
 
-GRADED = ("decision", "reason_codes", "matched_rules", "actions", "balance_after")
+GRADED = ("decision", "reason_codes", "matched_rules", "actions", "balance_after", "explanation")
 
 
 def diff(exp_status, exp_body, status, body):

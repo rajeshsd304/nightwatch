@@ -1,5 +1,6 @@
 """Bank mechanics and decision pipeline (Problem Statement 10)."""
 import asyncio
+import json
 import logging
 from datetime import datetime
 
@@ -51,7 +52,7 @@ def _set_ruleset(sess, rules):
 
 def _explain(decision, reasons, matched, facts, extra=""):
     if matched:
-        fs = ", ".join(f"{k}={v}" for k, v in facts.items())
+        fs = ", ".join(f"{k}={json.dumps(v, ensure_ascii=False)}" for k, v in facts.items())
         return f"{decision} by {', '.join(matched)} ({', '.join(reasons)}); facts: {fs}.{extra}"
     return f"{decision}: no rule matched, default applied ({', '.join(reasons)}).{extra}"
 
