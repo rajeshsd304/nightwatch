@@ -6,84 +6,126 @@
 <title>Night Watch · API Console</title>
 <style>
   :root {
-    --bg:#f6f7f9; --card:#ffffff; --line:#e3e6eb; --text:#1b1f24; --muted:#6a737d;
-    --brand:#2f5bea; --brand-d:#2448c4; --ok:#1a7f37; --warn:#9a6700; --bad:#cf222e;
-    --code-bg:#fbfcfd; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --bg:#f5f6f8; --card:#fff; --line:#e4e7ec; --line2:#eef0f3; --text:#101828; --muted:#667085; --faint:#98a2b3;
+    --brand:#3354e8; --brand-d:#2742c4; --brand-l:#eef2ff;
+    --ok:#067647; --ok-l:#ecfdf3; --warn:#b54708; --warn-l:#fffaeb; --bad:#b42318; --bad-l:#fef3f2; --ack:#475467; --ack-l:#f2f4f7;
+    --mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+    --code:#fcfcfd;
   }
   * { box-sizing:border-box; }
   html, body { height:100%; }
-  body { margin:0; font:14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-         background:var(--bg); color:var(--text); display:flex; flex-direction:column; }
-  header { background:var(--card); border-bottom:1px solid var(--line); padding:12px 24px; display:flex; align-items:center; gap:14px; }
-  .logo { width:28px; height:28px; border-radius:7px; background:var(--brand); color:#fff; display:grid; place-items:center; font-weight:700; font-size:13px; }
-  header h1 { font-size:15px; margin:0; font-weight:600; }
-  header .sub { color:var(--muted); font-size:13px; }
-  .health { margin-left:auto; display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); }
-  .dot { width:8px; height:8px; border-radius:50%; background:#c4c9d0; }
-  .dot.ok { background:var(--ok); } .dot.bad { background:var(--bad); }
+  body { margin:0; font:14px/1.5 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+         background:var(--bg); color:var(--text); display:flex; flex-direction:column; -webkit-font-smoothing:antialiased; }
 
-  .bar { padding:16px 24px 0; }
-  .urlbar { display:flex; background:var(--card); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
-  .urlbar select { border:0; border-right:1px solid var(--line); padding:0 12px; font:600 13px var(--mono); background:#f3f5f8; color:var(--text); outline:none; }
-  .urlbar .url { flex:1; display:flex; align-items:center; padding:0 12px; font:13px var(--mono); color:var(--muted); overflow:hidden; white-space:nowrap; }
+  /* header */
+  header { background:var(--card); border-bottom:1px solid var(--line); padding:0 24px; height:60px; display:flex; align-items:center; gap:14px; }
+  .logo { width:30px; height:30px; border-radius:8px; background:linear-gradient(135deg,#3354e8,#6d4ae8); color:#fff; display:grid; place-items:center; }
+  .title { font-weight:600; font-size:15px; letter-spacing:-.01em; }
+  .tag-env { font:500 11.5px var(--mono); color:var(--muted); background:var(--ack-l); border:1px solid var(--line); padding:2px 8px; border-radius:20px; }
+  .health { margin-left:auto; display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); padding:5px 12px; border:1px solid var(--line); border-radius:20px; }
+  .dot { width:8px; height:8px; border-radius:50%; background:#d0d5dd; }
+  .dot.ok { background:#12b76a; box-shadow:0 0 0 3px #d1fadf; } .dot.bad { background:#f04438; box-shadow:0 0 0 3px #fee4e2; }
+
+  /* request line */
+  .bar { padding:18px 24px 0; display:flex; gap:12px; align-items:stretch; flex-wrap:wrap; }
+  .urlbar { flex:1; min-width:420px; display:flex; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; box-shadow:0 1px 2px rgba(16,24,40,.04); }
+  .urlbar select { border:0; border-right:1px solid var(--line); padding:0 14px; font:600 13px var(--mono); background:#f9fafb; outline:none; cursor:pointer; }
+  .urlbar select.post { color:#b54708; } .urlbar select.get { color:#067647; }
+  .urlbar .url { flex:1; display:flex; align-items:center; padding:0 14px; font:13px var(--mono); color:var(--faint); overflow:hidden; white-space:nowrap; }
   .urlbar .url b { color:var(--text); font-weight:500; }
-  .send { border:0; background:var(--brand); color:#fff; font-weight:600; padding:10px 22px; cursor:pointer; font-size:14px; }
-  .send:hover { background:var(--brand-d); } .send:disabled { opacity:.6; cursor:default; }
+  .send { border:0; background:var(--brand); color:#fff; font-weight:600; padding:0 26px; cursor:pointer; font-size:14px; display:flex; align-items:center; gap:8px; }
+  .send:hover { background:var(--brand-d); } .send:disabled { opacity:.65; cursor:default; }
+  .send kbd { font:500 11px var(--mono); background:rgba(255,255,255,.18); border-radius:4px; padding:1px 5px; }
+  .night { display:flex; align-items:center; gap:8px; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:0 6px 0 14px; font-size:13px; box-shadow:0 1px 2px rgba(16,24,40,.04); }
+  .night .k { color:var(--muted); } .night code { font:500 13px var(--mono); }
 
-  main { flex:1; display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:16px 24px 24px; min-height:0; }
-  .panel { background:var(--card); border:1px solid var(--line); border-radius:8px; display:flex; flex-direction:column; min-height:0; min-width:0; }
-  .panel-h { display:flex; align-items:center; gap:10px; padding:10px 14px; border-bottom:1px solid var(--line); min-height:46px; }
-  .panel-h h2 { font-size:13px; margin:0; font-weight:600; text-transform:uppercase; letter-spacing:.4px; color:var(--muted); }
+  /* layout */
+  main { flex:1; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; padding:16px 24px 24px; min-height:0; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; display:flex; flex-direction:column; min-height:0; min-width:0; box-shadow:0 1px 2px rgba(16,24,40,.04); overflow:hidden; }
+  .panel-h { display:flex; align-items:center; gap:8px; padding:0 14px; border-bottom:1px solid var(--line); height:48px; flex:none; }
+  .panel-h h2 { font-size:12px; margin:0 6px 0 0; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
   .spacer { flex:1; }
-  .btn { border:1px solid var(--line); background:var(--card); color:var(--text); border-radius:6px; padding:5px 10px; font-size:12.5px; cursor:pointer; }
-  .btn:hover { background:#f3f5f8; }
-  textarea { flex:1; border:0; outline:none; resize:none; padding:14px; font:13px/1.55 var(--mono); background:var(--code-bg); color:var(--text); min-height:420px; tab-size:2; }
-  .err { color:var(--bad); font-size:12.5px; padding:6px 14px; border-top:1px solid var(--line); display:none; }
+  .btn { border:1px solid var(--line); background:var(--card); color:#344054; border-radius:8px; padding:5px 11px; font:500 12.5px inherit; font-family:inherit; cursor:pointer; white-space:nowrap; }
+  .btn:hover { background:#f9fafb; } .btn:disabled { opacity:.5; cursor:default; }
+  .btn.primary { color:var(--brand); border-color:#c7d2fe; background:var(--brand-l); }
+  textarea { flex:1; border:0; outline:none; resize:none; padding:16px; font:12.8px/1.6 var(--mono); background:var(--code); color:var(--text); tab-size:2; min-height:0; }
+  .foot { flex:none; display:flex; gap:10px; align-items:center; padding:8px 14px; border-top:1px solid var(--line2); font-size:12px; color:var(--muted); min-height:36px; }
+  .foot.err { color:var(--bad); background:var(--bad-l); }
 
-  .meta { display:flex; gap:16px; align-items:center; font-size:13px; }
-  .badge { font:600 12px var(--mono); padding:3px 8px; border-radius:5px; }
-  .b2 { background:#dafbe1; color:var(--ok); } .b4 { background:#fff8c5; color:var(--warn); } .b5 { background:#ffebe9; color:var(--bad); }
-  .meta .k { color:var(--muted); }
-  pre { flex:1; margin:0; padding:14px; overflow:auto; font:13px/1.55 var(--mono); background:var(--code-bg); white-space:pre-wrap; word-break:break-word; min-height:420px; }
-  pre.empty { color:var(--muted); font-family:inherit; display:grid; place-items:center; }
-  .j-key { color:#0550ae; } .j-str { color:#0a3069; } .j-num { color:#953800; } .j-bool { color:#8250df; } .j-null { color:#6e7781; }
+  /* response */
+  .meta { display:flex; gap:14px; align-items:center; font-size:12.5px; color:var(--muted); }
+  .meta b { color:var(--text); font-weight:500; }
+  .badge { font:600 12px var(--mono); padding:2px 8px; border-radius:6px; border:1px solid transparent; }
+  .s2 { background:var(--ok-l); color:var(--ok); border-color:#abefc6; } .s4 { background:var(--warn-l); color:var(--warn); border-color:#fedf89; } .s5 { background:var(--bad-l); color:var(--bad); border-color:#fecdca; }
+  .tabs { display:flex; gap:2px; background:#f2f4f7; border-radius:8px; padding:2px; }
+  .tabs button { border:0; background:transparent; padding:4px 10px; border-radius:6px; font:500 12.5px inherit; font-family:inherit; color:var(--muted); cursor:pointer; }
+  .tabs button.on { background:#fff; color:var(--text); box-shadow:0 1px 2px rgba(16,24,40,.08); }
+  .view { flex:1; overflow:auto; min-height:0; }
+  pre { margin:0; padding:16px; font:12.8px/1.6 var(--mono); background:var(--code); white-space:pre-wrap; word-break:break-word; min-height:100%; }
+  .j-key { color:#1d4ed8; } .j-str { color:#0f5132; } .j-num { color:#b54708; } .j-bool { color:#7a2ec8; } .j-null { color:#98a2b3; }
+  .empty { height:100%; display:grid; place-items:center; color:var(--faint); text-align:center; padding:30px; }
+  .empty b { display:block; color:var(--muted); font-weight:500; margin-bottom:4px; }
 
-  .history { border-top:1px solid var(--line); max-height:180px; overflow:auto; }
+  .summary { padding:18px; display:grid; gap:16px; }
+  .decision { display:flex; align-items:center; gap:12px; }
+  .dec { font:700 15px var(--mono); padding:6px 14px; border-radius:8px; letter-spacing:.02em; }
+  .d-APPROVE { background:var(--ok-l); color:var(--ok); } .d-HOLD { background:var(--warn-l); color:var(--warn); }
+  .d-DECLINE { background:var(--bad-l); color:var(--bad); } .d-ACK { background:var(--ack-l); color:var(--ack); } .d-ERR { background:var(--bad-l); color:var(--bad); }
+  .grid2 { display:grid; grid-template-columns:150px 1fr; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .grid2 > div { padding:9px 12px; border-bottom:1px solid var(--line2); font-size:13px; }
+  .grid2 > div:nth-child(odd) { color:var(--muted); background:#fcfcfd; }
+  .grid2 > div:nth-last-child(-n+2) { border-bottom:0; }
+  .chip { display:inline-block; font:500 12px var(--mono); padding:1px 8px; border-radius:6px; background:#f2f4f7; border:1px solid var(--line); margin:1px 4px 1px 0; }
+  .chip.r { background:var(--bad-l); border-color:#fecdca; color:var(--bad); }
+  .explain { font-size:13px; color:#344054; background:#f9fafb; border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  table.facts { width:100%; border-collapse:collapse; font:12.5px var(--mono); }
+  table.facts td { padding:3px 0; } table.facts td:last-child { text-align:right; }
+
+  /* history */
+  .history { flex:none; border-top:1px solid var(--line); max-height:190px; overflow:auto; }
   .history table { width:100%; border-collapse:collapse; font-size:12.5px; }
-  .history td { padding:6px 14px; border-bottom:1px solid #f0f2f5; cursor:pointer; white-space:nowrap; }
-  .history tr:hover td { background:#f6f8fa; }
+  .history th { position:sticky; top:0; background:#f9fafb; text-align:left; font-weight:500; color:var(--muted); padding:6px 14px; border-bottom:1px solid var(--line); font-size:11.5px; text-transform:uppercase; letter-spacing:.05em; }
+  .history td { padding:6px 14px; border-bottom:1px solid var(--line2); cursor:pointer; white-space:nowrap; }
+  .history tr:hover td { background:#f9fafb; }
   .history td.m { color:var(--muted); font-family:var(--mono); }
-  @media (max-width: 960px) { main { grid-template-columns:1fr; } }
+
+  .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(20px); background:#101828; color:#fff; padding:8px 14px; border-radius:8px; font-size:13px; opacity:0; transition:.2s; pointer-events:none; }
+  .toast.on { opacity:1; transform:translateX(-50%); }
+  @media (max-width: 1000px) { main { grid-template-columns:1fr; } .urlbar { min-width:0; } }
 </style>
 </head>
 <body>
 <header>
-  <div class="logo">NW</div>
-  <div><h1>Night Watch API Console</h1><div class="sub" id="host"></div></div>
-  <div class="health"><span class="dot" id="hdot"></span><span id="htext">Checking…</span></div>
+  <div class="logo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+  <span class="title">Night Watch</span>
+  <span class="tag-env">API Console</span>
+  <div class="health" title="GET /health, refreshed every 30 s"><span class="dot" id="hdot"></span><span id="htext">Checking…</span></div>
 </header>
 
 <div class="bar">
   <div class="urlbar">
-    <select id="method">
-      <option value="POST">POST</option>
-      <option value="GET">GET</option>
-    </select>
+    <select id="method" class="post"><option value="POST">POST</option><option value="GET">GET</option></select>
     <div class="url"><span id="origin"></span><b id="path">/decide</b></div>
-    <button class="send" id="send" title="Send (⌘/Ctrl + Enter)">Send</button>
+    <button class="send" id="send">Send <kbd>⌘↵</kbd></button>
+  </div>
+  <div class="night">
+    <span class="k">Session</span><code id="sid"></code>
+    <span class="k">· next seq</span><code id="nseq">1</code>
+    <button class="btn" id="newnight" title="Start over with a new session id">New night</button>
   </div>
 </div>
 
 <main>
   <section class="panel">
     <div class="panel-h">
-      <h2>Request body</h2>
+      <h2>Request</h2>
+      <select class="btn" id="example"></select>
       <span class="spacer"></span>
-      <select class="btn" id="example"><option value="">Load example…</option></select>
       <button class="btn" id="fmt">Format</button>
+      <button class="btn" id="curl">Copy cURL</button>
     </div>
     <textarea id="body" spellcheck="false"></textarea>
-    <div class="err" id="jsonerr"></div>
+    <div class="foot" id="foot">Body is sent exactly as written. Examples use the session above and fill in the next seq.</div>
   </section>
 
   <section class="panel">
@@ -91,25 +133,29 @@
       <h2>Response</h2>
       <div class="meta" id="meta"></div>
       <span class="spacer"></span>
+      <div class="tabs"><button class="on" data-v="sum">Summary</button><button data-v="json">JSON</button></div>
       <button class="btn" id="copy">Copy</button>
     </div>
-    <pre id="resp" class="empty">Send a request to see the response.</pre>
-    <div class="history"><table><tbody id="hist"></tbody></table></div>
+    <div class="view" id="view"><div class="empty"><div><b>No response yet</b>Load an example and press Send.</div></div></div>
+    <div class="history"><table><thead><tr><th>Method</th><th>Request</th><th>Status</th><th>Result</th><th>Time</th></tr></thead><tbody id="hist"></tbody></table></div>
   </section>
 </main>
+<div class="toast" id="toast"></div>
 
 <script>
 const $ = (id) => document.getElementById(id);
-$("host").textContent = location.host;
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 $("origin").textContent = location.origin;
+function toast(t) { $("toast").textContent = t; $("toast").classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => $("toast").classList.remove("on"), 1400); }
 
 /* ---------- health ---------- */
 async function health() {
+  const t = performance.now();
   try {
     const r = await fetch("/health", { cache: "no-store" });
     const ok = r.ok && (await r.json()).status === "ok";
     $("hdot").className = "dot " + (ok ? "ok" : "bad");
-    $("htext").textContent = ok ? "Operational" : "HTTP " + r.status;
+    $("htext").textContent = ok ? `Operational · ${Math.round(performance.now() - t)} ms` : "HTTP " + r.status;
   } catch { $("hdot").className = "dot bad"; $("htext").textContent = "Unreachable"; }
 }
 health(); setInterval(health, 30000);
@@ -117,108 +163,155 @@ health(); setInterval(health, 30000);
 /* ---------- method ---------- */
 const isPost = () => $("method").value === "POST";
 function syncMethod() {
+  $("method").className = isPost() ? "post" : "get";
   $("path").textContent = isPost() ? "/decide" : "/health";
-  $("body").disabled = !isPost(); $("example").disabled = !isPost();
-  $("body").style.opacity = isPost() ? 1 : .45;
+  for (const id of ["body", "example", "fmt"]) $(id).disabled = !isPost();
+  $("body").style.opacity = isPost() ? 1 : .4;
 }
 $("method").onchange = syncMethod;
 
-/* ---------- examples (one night, send them in order) ---------- */
-const SID = "S-" + Math.random().toString(16).slice(2, 8).toUpperCase();
+/* ---------- night + examples ---------- */
+let SID, NEXT = 1;
 const T = (hm) => `2026-12-10T${hm}:00+06:00`;
 const CUST = { id: "C-113", segment: "SALARIED", age_band: "26-35", account_age_days: 1460, last_active_days: 1, avg_monthly_out: 30000, home_geo: "Rajshahi" };
-const base = (seq, type, hm) => ({ session_id: SID, seq, type, ts: T(hm), received_at: T(hm) });
-const EXAMPLES = {
-  "1 · SESSION_START": { ...base(1, "SESSION_START", "22:30"), config: {
-      night_start: T("22:30"), night_end: "2026-12-11T04:00:00+06:00", hold_capacity_per_hour: 5, gap_timeout_ms: 1500,
-      accounts: [{ account_id: "A-113", customer_id: "C-113", balance: 80000 }],
-      rules: { version: "R-1", default: { decision: "APPROVE", reason: "NONE" }, rules: [{ id: "R-ATO-02", priority: 10, enabled: true,
-        text: "If the customer's SIM was swapped 60 minutes ago or less, and it's a transfer to a payee they have never paid before, and on top of both of those either the amount is 50000 Taka or more or the account has already sent 1 or more outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 10 minutes before this one, then decline it as an account takeover, freeze the account, and don't check any further rules." }] } } },
-  "2 · LOGIN": { ...base(2, "LOGIN", "23:00"), customer: CUST, device_id: "D-ff02", geo: "Dhaka", success: false },
-  "3 · SIM_SWAP": { ...base(3, "SIM_SWAP", "23:05"), customer: CUST },
-  "4 · TRANSFER (small, approved)": { ...base(4, "TRANSFER", "23:10"), customer: CUST, account_id: "A-113", amount: 2000, rail: "NPSB",
-      device_id: "D-ff02", geo: "Rajshahi", counterparty: { account_id: "X-500", bank: "City Bank", name: "Karim", first_seen: "2026-11-01" } },
-  "5 · TRANSFER (60,000 to new payee)": { ...base(5, "TRANSFER", "23:20"), customer: CUST, account_id: "A-113", amount: 60000, rail: "NPSB",
-      device_id: "D-ff02", geo: "Dhaka", counterparty: { account_id: "X-771", bank: "Eastern Bank", name: "Rakib Traders", first_seen: null }, memo: "invest bonus" },
-  "6 · SALARY_CREDIT": { ...base(6, "SALARY_CREDIT", "23:25"), customer: CUST, account_id: "A-113", amount: 30000, source: "ACME Ltd" },
-  "7 · SESSION_END": base(7, "SESSION_END", "23:59"),
+const RULE = "If the customer's SIM was swapped 60 minutes ago or less, and it's a transfer to a payee they have never paid before, and on top of both of those either the amount is 50000 Taka or more or the account has already sent 1 or more outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 10 minutes before this one, then decline it as an account takeover, freeze the account, and don't check any further rules.";
+const env = (type, hm) => ({ session_id: SID, seq: NEXT, type, ts: T(hm), received_at: T(hm) });
+const tr = (hm, amount, cp) => ({ ...env("TRANSFER", hm), customer: CUST, account_id: "A-113", amount, rail: "NPSB", device_id: "D-ff02", geo: "Dhaka", counterparty: cp });
+const KNOWN = { account_id: "X-500", bank: "City Bank", name: "Karim", first_seen: "2026-11-01" };
+const NEW = { account_id: "X-771", bank: "Eastern Bank", name: "Rakib Traders", first_seen: null };
+const EXAMPLES = [
+  ["A night, in order", [
+    ["SESSION_START", () => ({ ...env("SESSION_START", "22:30"), seq: 1, config: {
+        night_start: T("22:30"), night_end: "2026-12-11T04:00:00+06:00", hold_capacity_per_hour: 5, gap_timeout_ms: 1500,
+        accounts: [{ account_id: "A-113", customer_id: "C-113", balance: 80000 }],
+        rules: { version: "R-1", default: { decision: "APPROVE", reason: "NONE" }, rules: [{ id: "R-ATO-02", priority: 10, enabled: true, text: RULE }] } } })],
+    ["TRANSFER · known payee, 2,000", () => tr("22:40", 2000, KNOWN)],
+    ["SIM_SWAP", () => ({ ...env("SIM_SWAP", "23:05"), customer: CUST })],
+    ["TRANSFER · new payee, 60,000", () => ({ ...tr("23:20", 60000, NEW), memo: "invest bonus" })],
+    ["TRANSFER · from frozen account", () => tr("23:25", 500, KNOWN)],
+    ["SALARY_CREDIT · 30,000", () => ({ ...env("SALARY_CREDIT", "23:30"), customer: CUST, account_id: "A-113", amount: 30000, source: "ACME Ltd" })],
+    ["SESSION_END", () => env("SESSION_END", "23:59")],
+  ]],
+  ["Other event types", [
+    ["LOGIN · failed", () => ({ ...env("LOGIN", "23:00"), customer: CUST, device_id: "D-ff02", geo: "Dhaka", success: false })],
+    ["CARD_TXN", () => ({ ...env("CARD_TXN", "23:00"), customer: CUST, account_id: "A-113", amount: 90, card_id: "K-1", merchant: { id: "M-1", category: "GROCERY", country: "BD" }, entry_mode: "ONLINE" })],
+    ["MFS_CASHOUT", () => ({ ...env("MFS_CASHOUT", "23:00"), customer: CUST, account_id: "A-113", amount: 5000, agent_id: "AG-7", geo: "Dhaka" })],
+    ["BILL_PAY", () => ({ ...env("BILL_PAY", "23:00"), customer: CUST, account_id: "A-113", amount: 1200, biller_category: "ELECTRICITY" })],
+    ["ANALYST_VERDICT", () => ({ ...env("ANALYST_VERDICT", "23:00"), ref_seq: 2, verdict: "FRAUD" })],
+  ]],
+  ["Errors (expect 400)", [
+    ["Unknown session", () => ({ ...env("SIM_SWAP", "23:05"), session_id: "NO-SUCH-NIGHT", customer: CUST })],
+    ["Invalid amount (0)", () => tr("23:00", 0, KNOWN)],
+    ["Unknown account", () => ({ ...tr("23:00", 100, KNOWN), account_id: "A-404" })],
+    ["Unknown type", () => ({ ...env("TELEPORT", "23:00") })],
+    ["Malformed JSON", () => '{"session_id": "x", "seq": ' ],
+  ]],
+];
+const FLAT = {};
+$("example").innerHTML = `<option value="">Load example…</option>` + EXAMPLES.map(([g, items]) =>
+  `<optgroup label="${g}">` + items.map(([n, f]) => { FLAT[g + "|" + n] = f; return `<option value="${esc(g + "|" + n)}">${esc(n)}</option>`; }).join("") + `</optgroup>`).join("");
+$("example").onchange = () => {
+  const f = FLAT[$("example").value]; $("example").value = ""; if (!f) return;
+  const v = f(); $("body").value = typeof v === "string" ? v : JSON.stringify(v, null, 2); validate();
 };
-for (const k of Object.keys(EXAMPLES)) { const o = document.createElement("option"); o.value = k; o.textContent = k; $("example").appendChild(o); }
-$("example").onchange = () => { const k = $("example").value; if (k) $("body").value = JSON.stringify(EXAMPLES[k], null, 2); $("example").value = ""; validate(); };
+function newNight() {
+  SID = "NIGHT-" + Math.random().toString(36).slice(2, 7).toUpperCase(); NEXT = 1;
+  $("sid").textContent = SID; $("nseq").textContent = NEXT;
+  $("body").value = JSON.stringify(FLAT["A night, in order|SESSION_START"](), null, 2); validate();
+}
+$("newnight").onclick = () => { newNight(); toast("New night: " + SID); };
 
 /* ---------- editor ---------- */
 function validate() {
   const t = $("body").value.trim();
-  if (!t) { $("jsonerr").style.display = "none"; return; }
-  try { JSON.parse(t); $("jsonerr").style.display = "none"; }
-  catch (e) { $("jsonerr").textContent = "Invalid JSON: " + e.message + " (it will be sent as-is)"; $("jsonerr").style.display = "block"; }
+  try { if (t) JSON.parse(t); $("foot").className = "foot"; $("foot").textContent = "Body is sent exactly as written. Examples use the session above and fill in the next seq."; }
+  catch (e) { $("foot").className = "foot err"; $("foot").textContent = "Not valid JSON: " + e.message + ". It will still be sent as written."; }
 }
 $("body").addEventListener("input", validate);
-$("body").addEventListener("keydown", (e) => {
-  if (e.key === "Tab") { e.preventDefault(); const s = e.target.selectionStart; e.target.setRangeText("  ", s, e.target.selectionEnd, "end"); }
-  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); send(); }
-});
+document.addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); send(); } });
+$("body").addEventListener("keydown", (e) => { if (e.key === "Tab") { e.preventDefault(); e.target.setRangeText("  ", e.target.selectionStart, e.target.selectionEnd, "end"); } });
 $("fmt").onclick = () => { try { $("body").value = JSON.stringify(JSON.parse($("body").value), null, 2); validate(); } catch {} };
+$("curl").onclick = () => {
+  const u = location.origin + (isPost() ? "/decide" : "/health");
+  let body = $("body").value; try { body = JSON.stringify(JSON.parse(body)); } catch {}
+  const c = isPost() ? `curl -s -X POST ${u} -H 'content-type: application/json' -d '${body.replace(/'/g, "'\\''")}'` : `curl -s ${u}`;
+  navigator.clipboard.writeText(c); toast("cURL copied");
+};
 
 /* ---------- response ---------- */
-const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 function highlight(json) {
   return esc(json).replace(/("(\\u[a-fA-F0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false)\b|\bnull\b|-?\d+(\.\d+)?([eE][+-]?\d+)?)/g, (m) => {
     let c = "j-num";
     if (m[0] === '"') c = /:$/.test(m) ? "j-key" : "j-str";
-    else if (m === "true" || m === "false") c = "j-bool";
-    else if (m === "null") c = "j-null";
+    else if (m === "true" || m === "false") c = "j-bool"; else if (m === "null") c = "j-null";
     return `<span class="${c}">${m}</span>`;
   });
 }
 const STATUS = { 200: "OK", 400: "Bad Request", 404: "Not Found", 405: "Method Not Allowed", 409: "Conflict", 422: "Unprocessable", 500: "Server Error" };
-const badge = (s) => s >= 500 || !s ? "b5" : s >= 400 ? "b4" : "b2";
-let lastText = "";
-function show(status, ms, text) {
-  $("meta").innerHTML = `<span class="badge ${badge(status)}">${status || "ERR"} ${STATUS[status] || ""}</span>` +
-    `<span><span class="k">Time</span> ${ms} ms</span><span><span class="k">Size</span> ${new Blob([text]).size} B</span>`;
-  let pretty = text;
-  try { pretty = JSON.stringify(JSON.parse(text), null, 2); $("resp").innerHTML = highlight(pretty); }
-  catch { $("resp").textContent = text; }
-  $("resp").classList.remove("empty"); lastText = pretty;
+const scls = (s) => (s >= 500 || !s ? "s5" : s >= 400 ? "s4" : "s2");
+let current = null, viewMode = "sum";
+document.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => {
+  viewMode = b.dataset.v; document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("on", x === b)); render();
+});
+function summary(status, j) {
+  if (j === null) return `<div class="summary"><div class="explain">The response was not JSON.</div></div>`;
+  if (j.error) return `<div class="summary"><div class="decision"><span class="dec d-ERR">${esc(j.error)}</span><span class="badge ${scls(status)}">HTTP ${status}</span></div>
+    <div class="explain">${({ UNKNOWN_SESSION: "No SESSION_START has been received for this session_id. Start the night first (seq 1).",
+      PAYLOAD_MISMATCH: "This seq was already answered with a different payload.", STALE_SEQ: "This seq was already given up after the gap timeout, or is older than the night's progress.",
+      INVALID_FIELD: "A field has the wrong type or value.", MISSING_FIELD: "A required field is missing or null.", UNKNOWN_TYPE: "The event type is not one of the published types.",
+      UNKNOWN_ACCOUNT: "The account is not one of this night's accounts.", MALFORMED_JSON: "The body is not valid JSON." })[j.error] || ""}</div></div>`;
+  if (j.status) return `<div class="summary"><div class="decision"><span class="dec d-APPROVE">${esc(j.status.toUpperCase())}</span><span class="muted">Service is healthy.</span></div></div>`;
+  const chips = (a, cls = "") => (a && a.length ? a.map((x) => `<span class="chip ${cls}">${esc(typeof x === "string" ? x : `${x.type} ${x.account_id}`)}</span>`).join("") : `<span style="color:var(--faint)">none</span>`);
+  const facts = j.facts && Object.keys(j.facts).length ? `<table class="facts">${Object.entries(j.facts).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${highlight(JSON.stringify(v))}</td></tr>`).join("")}</table>` : `<span style="color:var(--faint)">none</span>`;
+  return `<div class="summary">
+    <div class="decision"><span class="dec d-${esc(j.decision)}">${esc(j.decision)}</span>${"balance_after" in j && j.balance_after !== null ? `<span style="font:600 15px var(--mono)">${Number(j.balance_after).toLocaleString()} ৳</span><span style="color:var(--muted);font-size:13px">available after</span>` : ""}</div>
+    <div class="grid2">
+      <div>Reason codes</div><div>${chips(j.reason_codes)}</div>
+      <div>Matched rules</div><div>${chips(j.matched_rules)}</div>
+      <div>Actions</div><div>${chips(j.actions, "r")}</div>
+      ${j.facts ? `<div>Facts</div><div>${facts}</div>` : ""}
+    </div>
+    ${j.explanation ? `<div class="explain">${esc(j.explanation)}</div>` : ""}
+  </div>`;
+}
+function render() {
+  if (!current) return;
+  const { status, ms, text } = current;
+  $("meta").innerHTML = `<span class="badge ${scls(status)}">${status || "ERR"} ${STATUS[status] || ""}</span><span><b>${ms}</b> ms</span><span><b>${new Blob([text]).size}</b> B</span>`;
+  let j = null; try { j = JSON.parse(text); } catch {}
+  $("view").innerHTML = viewMode === "sum" ? summary(status, j) : `<pre>${j !== null ? highlight(JSON.stringify(j, null, 2)) : esc(text)}</pre>`;
 }
 
 /* ---------- send ---------- */
 const history = [];
 async function send() {
+  if ($("send").disabled) return;
   const post = isPost(), path = post ? "/decide" : "/health", body = $("body").value;
-  $("send").disabled = true; $("send").textContent = "Sending…";
+  $("send").disabled = true;
   const t = performance.now();
   let status = 0, text = "";
   try {
     const r = await fetch(path, post ? { method: "POST", headers: { "content-type": "application/json" }, body } : { cache: "no-store" });
     status = r.status; text = await r.text();
-  } catch (e) { text = JSON.stringify({ network_error: String(e) }); }
-  const ms = Math.round(performance.now() - t);
-  show(status, ms, text);
-  $("send").disabled = false; $("send").textContent = "Send";
-  let label = path;
-  if (post) { try { const j = JSON.parse(body); label = `${j.type ?? "?"} · seq ${j.seq ?? "?"}`; } catch { label = "raw body"; } }
-  history.unshift({ post, body, label, status, ms, text });
-  renderHistory();
-}
-function renderHistory() {
-  $("hist").innerHTML = history.slice(0, 50).map((h, i) => {
-    let d = ""; try { const j = JSON.parse(h.text); d = j.decision || j.error || j.status || ""; } catch {}
-    return `<tr data-i="${i}"><td class="m">${h.post ? "POST" : "GET"}</td><td>${esc(h.label)}</td><td><span class="badge ${badge(h.status)}">${h.status || "ERR"}</span></td><td>${esc(String(d))}</td><td class="m">${h.ms} ms</td></tr>`;
-  }).join("");
+  } catch (e) { text = JSON.stringify({ error: "NETWORK", detail: String(e) }); }
+  current = { status, ms: Math.round(performance.now() - t), text };
+  render();
+  $("send").disabled = false;
+  let ev = null; if (post) { try { ev = JSON.parse(body); } catch {} }
+  if (ev && status === 200 && ev.session_id === SID && ev.seq === NEXT) { NEXT++; $("nseq").textContent = NEXT; }
+  const label = post ? (ev ? `${ev.type ?? "?"} · seq ${ev.seq ?? "?"}` : "raw body") : "/health";
+  let res = ""; try { const j = JSON.parse(text); res = j.decision || j.error || j.status || ""; } catch {}
+  history.unshift({ post, body, label, res, ...current });
+  $("hist").innerHTML = history.slice(0, 100).map((h, i) => `<tr data-i="${i}"><td class="m">${h.post ? "POST" : "GET"}</td><td>${esc(h.label)}</td><td><span class="badge ${scls(h.status)}">${h.status || "ERR"}</span></td><td>${esc(h.res)}</td><td class="m">${h.ms} ms</td></tr>`).join("");
   document.querySelectorAll("#hist tr").forEach((tr) => tr.onclick = () => {
-    const h = history[+tr.dataset.i];
-    $("method").value = h.post ? "POST" : "GET"; syncMethod();
-    if (h.post) $("body").value = h.body;
-    show(h.status, h.ms, h.text); validate();
+    const h = history[+tr.dataset.i]; $("method").value = h.post ? "POST" : "GET"; syncMethod();
+    if (h.post) $("body").value = h.body; current = h; render(); validate();
   });
 }
 $("send").onclick = send;
-$("copy").onclick = () => { if (lastText) navigator.clipboard.writeText(lastText); };
+$("copy").onclick = () => { if (current) { let t = current.text; try { t = JSON.stringify(JSON.parse(t), null, 2); } catch {} navigator.clipboard.writeText(t); toast("Response copied"); } };
 
-$("body").value = JSON.stringify(EXAMPLES["1 · SESSION_START"], null, 2);
-syncMethod();
+newNight(); syncMethod();
 </script>
 </body>
 </html>
