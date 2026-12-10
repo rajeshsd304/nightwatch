@@ -3,7 +3,8 @@ import logging
 
 import orjson
 from fastapi import FastAPI, Request
-from fastapi.responses import Response
+from fastapi.responses import HTMLResponse, Response
+import os
 
 from . import session
 from .validate import VErr, validate
@@ -21,6 +22,32 @@ def jresp(body, status=200):
 @app.on_event("startup")
 async def _startup():
     asyncio.create_task(session.janitor())
+
+
+_HERE = os.path.dirname(__file__)
+
+
+def _read(path):
+    try:
+        with open(path, "rb") as f:
+            return f.read()
+    except OSError:
+        return b""
+
+
+_INDEX = _read(os.path.join(_HERE, "static", "index.html"))
+_NIGHT0 = _read(os.path.join(_HERE, "..", "tests", "night0.json"))
+
+
+@app.get("/")
+async def console():
+    """Small checking console. Not used by the grader."""
+    return HTMLResponse(_INDEX)
+
+
+@app.get("/night0.json")
+async def night0():
+    return Response(content=_NIGHT0, media_type="application/json")
 
 
 @app.get("/health")

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Watch console</title>
+<style>
+  :root { --bg:#0f1020; --panel:#191a30; --line:#2b2c4a; --text:#e8e8f2; --muted:#9a9bb8; --ok:#3ecf8e; --bad:#ff5d73; --acc:#ff4fa3; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:18px 24px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  h1 { font-size:18px; margin:0; letter-spacing:.5px; }
+  h1 span { color:var(--acc); }
+  h2 { font-size:15px; margin:0 0 10px; }
+  main { padding:20px 24px; display:grid; gap:18px; grid-template-columns: 1fr 1fr; }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px; min-width:0; }
+  section.wide { grid-column: 1 / -1; }
+  button { background:var(--acc); color:#fff; border:0; border-radius:6px; padding:7px 14px; font-weight:600; cursor:pointer; }
+  button.ghost { background:transparent; border:1px solid var(--line); color:var(--text); }
+  button:disabled { opacity:.5; cursor:default; }
+  select, input, textarea { background:#101126; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font:inherit; }
+  textarea { width:100%; min-height:300px; font:12px/1.4 ui-monospace,Menlo,monospace; resize:vertical; }
+  pre { background:#101126; border:1px solid var(--line); border-radius:6px; padding:10px; margin:8px 0 0; font:12px/1.4 ui-monospace,Menlo,monospace; white-space:pre-wrap; word-break:break-word; max-height:360px; overflow:auto; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+  .pill { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; border:1px solid var(--line); font-size:13px; }
+  .dot { width:9px; height:9px; border-radius:50%; background:var(--muted); }
+  .dot.ok { background:var(--ok); } .dot.bad { background:var(--bad); }
+  .muted { color:var(--muted); }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:500; }
+  td.ok { color:var(--ok); font-weight:600; } td.bad { color:var(--bad); font-weight:600; }
+  code { font:12px ui-monospace,Menlo,monospace; }
+  .status { font-weight:700; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>NIGHT <span>WATCH</span> console</h1>
+  <span class="pill"><span id="hdot" class="dot"></span><span id="htext">checking…</span></span>
+  <button class="ghost" id="hbtn">Check health</button>
+  <span class="muted" id="base"></span>
+</header>
+
+<main>
+  <section class="wide">
+    <h2>Replay Night 0 (P-03)</h2>
+    <div class="row">
+      <button id="rbtn">Run replay</button>
+      <span class="muted">Sends every delivery with a fresh session id. Out-of-order waves are sent in their wave order, and each answer is compared with the expected one.</span>
+    </div>
+    <div id="rsum" class="muted"></div>
+    <table id="rtab" hidden>
+      <thead><tr><th>seq</th><th>type</th><th>expected</th><th>got</th><th>time</th><th>result</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Send an event</h2>
+    <div class="row">
+      <label class="muted">Session</label>
+      <input id="sid" size="16">
+      <button class="ghost" id="newsid">New session</button>
+      <label class="muted">next seq</label>
+      <input id="seq" type="number" min="1" value="1" style="width:70px">
+    </div>
+    <div class="row">
+      <select id="tpl"></select>
+      <button class="ghost" id="fill">Load template</button>
+      <button id="send">Send to /decide</button>
+    </div>
+    <textarea id="body" spellcheck="false"></textarea>
+    <p class="muted">Start with SESSION_START (seq 1). The seq counter goes up by one after each event the service accepts. Its rule (the Night 0 account-takeover rule) is already compiled, so sending it costs no Gemini request.</p>
+  </section>
+
+  <section>
+    <h2>Response</h2>
+    <div id="rstat" class="muted">Nothing sent yet.</div>
+    <pre id="resp" hidden></pre>
+    <h2 style="margin-top:16px">History</h2>
+    <table id="htab"><thead><tr><th>seq</th><th>type</th><th>status</th><th>decision</th><th>balance</th><th>ms</th></tr></thead><tbody></tbody></table>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+$("base").textContent = location.origin;
+
+// ---------- health ----------
+async function health() {
+  $("hdot").className = "dot"; $("htext").textContent = "checking…";
+  const t = performance.now();
+  try {
+    const r = await fetch("/health", { cache: "no-store" });
+    const j = await r.json();
+    const ms = Math.round(performance.now() - t);
+    const ok = r.ok && j.status === "ok";
+    $("hdot").className = "dot " + (ok ? "ok" : "bad");
+    $("htext").textContent = ok ? `healthy · ${ms} ms` : `HTTP ${r.status}`;
+  } catch (e) {
+    $("hdot").className = "dot bad"; $("htext").textContent = "unreachable";
+  }
+}
+$("hbtn").onclick = health;
+health(); setInterval(health, 30000);
+
+// ---------- replay ----------
+const GRADED = ["decision", "reason_codes", "matched_rules", "actions", "balance_after"];
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+function diff(d, status, body) {
+  const errs = [];
+  if (status !== d.status) errs.push(`status ${status} ≠ ${d.status}`);
+  const exp = d.body;
+  if ("error" in exp || "error" in body) {
+    if (body.error !== exp.error) errs.push(`error ${body.error} ≠ ${exp.error}`);
+    return errs;
+  }
+  for (const k of GRADED) if (k in exp && !same(body[k], exp[k])) errs.push(`${k}: ${JSON.stringify(body[k])} ≠ ${JSON.stringify(exp[k])}`);
+  for (const [k, v] of Object.entries(exp.facts || {})) {
+    const got = (body.facts || {})[k];
+    if (!same(got, v)) errs.push(`facts.${k}: ${JSON.stringify(got)} ≠ ${JSON.stringify(v)}`);
+  }
+  return errs;
+}
+
+async function post(ev) {
+  const t = performance.now();
+  const r = await fetch("/decide", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(ev) });
+  let body; try { body = await r.json(); } catch { body = { _raw: "not JSON" }; }
+  return { status: r.status, body, ms: Math.round(performance.now() - t) };
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const short = (b) => b.error ? b.error : [b.decision, (b.reason_codes || []).join(","), b.balance_after ?? ""].filter((x) => x !== "").join(" · ");
+
+$("rbtn").onclick = async () => {
+  $("rbtn").disabled = true;
+  const tb = $("rtab").querySelector("tbody"); tb.innerHTML = ""; $("rtab").hidden = false;
+  $("rsum").textContent = "Running…";
+  try {
+    const night = await (await fetch("/night0.json")).json();
+    const sfx = "-ui-" + Math.random().toString(16).slice(2, 8);
+    const dels = night.deliveries.map((d) => ({ ...d, event: { ...d.event, session_id: d.event.session_id + sfx } }));
+    let pass = 0, i = 0;
+    const show = (d, res) => {
+      const errs = diff(d, res.status, res.body);
+      if (!errs.length) pass++;
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${d.event.seq}</td><td><code>${d.event.type}</code></td><td>${short(d.body)}</td><td>${short(res.body)}</td><td>${res.ms} ms</td>` +
+        (errs.length ? `<td class="bad">FAIL<br><span class="muted">${errs.join("<br>")}</span></td>` : `<td class="ok">match</td>`);
+      tb.appendChild(tr);
+    };
+    while (i < dels.length) {
+      const d = dels[i];
+      if (d.wave === "ooo") {
+        const blk = d.block ?? 0, group = [];
+        while (i < dels.length && dels[i].wave === "ooo" && (dels[i].block ?? 0) === blk) group.push(dels[i++]);
+        const order = (night.waves[blk] || {}).order || group.map((g) => g.event.seq);
+        const seqd = order.map((s) => group.find((g) => g.event.seq === s)).filter(Boolean);
+        const res = await Promise.all(seqd.map(async (g, k) => { await sleep(50 * k); return [g, await post(g.event)]; }));
+        res.forEach(([g, r]) => show(g, r));
+      } else {
+        show(d, await post(d.event)); i++;
+      }
+    }
+    $("rsum").innerHTML = `<span class="status" style="color:${pass === dels.length ? "var(--ok)" : "var(--bad)"}">${pass}/${dels.length} deliveries matched</span>`;
+  } catch (e) {
+    $("rsum").textContent = "Replay failed: " + e;
+  }
+  $("rbtn").disabled = false;
+};
+
+// ---------- manual sender ----------
+const pad = (n) => String(n).padStart(2, "0");
+function tsFor(seq) { const m = 30 + Number(seq); return `2026-12-10T${pad(22 + Math.floor(m / 60))}:${pad(m % 60)}:00+06:00`; }
+const CUST = { id: "C-113", segment: "SALARIED", age_band: "26-35", account_age_days: 1460, last_active_days: 1, avg_monthly_out: 30000, home_geo: "Rajshahi" };
+const RULE_TEXT = "If the customer's SIM was swapped 60 minutes ago or less, and it's a transfer to a payee they have never paid before, and on top of both of those either the amount is 50000 Taka or more or the account has already sent 1 or more outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 10 minutes before this one, then decline it as an account takeover, freeze the account, and don't check any further rules.";
+
+const TEMPLATES = {
+  SESSION_START: () => ({ config: { night_start: "2026-12-10T22:30:00+06:00", night_end: "2026-12-11T04:00:00+06:00", hold_capacity_per_hour: 5, gap_timeout_ms: 1500,
+      accounts: [{ account_id: "A-113", customer_id: "C-113", balance: 80000 }, { account_id: "A-200", customer_id: "C-200", balance: 1000 }],
+      rules: { version: "R-1", default: { decision: "APPROVE", reason: "NONE" }, rules: [{ id: "R-ATO-02", priority: 10, enabled: true, text: RULE_TEXT }] } } }),
+  LOGIN: () => ({ customer: CUST, device_id: "D-ff02", geo: "Dhaka", success: false }),
+  SIM_SWAP: () => ({ customer: CUST }),
+  TRANSFER: () => ({ customer: CUST, account_id: "A-113", amount: 60000, rail: "NPSB", device_id: "D-ff02", geo: "Dhaka",
+      counterparty: { account_id: "X-771", bank: "Eastern Bank", name: "Rakib Traders", first_seen: null }, memo: "invest bonus" }),
+  INTERNAL_TRANSFER: () => ({ type: "TRANSFER", customer: CUST, account_id: "A-113", amount: 500, rail: "INTERNAL", device_id: "D-ff02", geo: "Rajshahi",
+      counterparty: { account_id: "A-200", bank: "Byte City Bank", name: "Friend", first_seen: "2026-01-05" } }),
+  CARD_TXN: () => ({ customer: CUST, account_id: "A-113", amount: 90, card_id: "K-1", merchant: { id: "M-1", category: "GROCERY", country: "BD" }, entry_mode: "ONLINE" }),
+  SALARY_CREDIT: () => ({ customer: CUST, account_id: "A-113", amount: 30000, source: "ACME Ltd" }),
+  ANALYST_VERDICT: () => ({ ref_seq: 1, verdict: "FRAUD" }),
+  SESSION_END: () => ({}),
+  "INVALID (amount 0)": () => ({ type: "TRANSFER", customer: CUST, account_id: "A-113", amount: 0, rail: "NPSB", device_id: "D-ff02", geo: "Dhaka",
+      counterparty: { account_id: "X-771", bank: "Eastern Bank", name: "Rakib Traders", first_seen: null } }),
+};
+for (const k of Object.keys(TEMPLATES)) { const o = document.createElement("option"); o.textContent = k; $("tpl").appendChild(o); }
+
+function newSession() { $("sid").value = "UI-" + Math.random().toString(16).slice(2, 8); $("seq").value = 1; $("tpl").value = "SESSION_START"; fill(); }
+function fill() {
+  const name = $("tpl").value, seq = Number($("seq").value) || 1;
+  const extra = TEMPLATES[name]();
+  const ev = { session_id: $("sid").value, seq, type: extra.type || name, ts: tsFor(seq), received_at: tsFor(seq), ...extra };
+  ev.type = extra.type || name;
+  $("body").value = JSON.stringify(ev, null, 2);
+}
+$("newsid").onclick = newSession;
+$("fill").onclick = fill;
+$("tpl").onchange = fill;
+
+$("send").onclick = async () => {
+  $("send").disabled = true;
+  let ev;
+  try { ev = JSON.parse($("body").value); } catch { ev = null; }
+  let res;
+  if (ev === null) {
+    const t = performance.now();
+    const r = await fetch("/decide", { method: "POST", headers: { "content-type": "application/json" }, body: $("body").value });
+    res = { status: r.status, body: await r.json(), ms: Math.round(performance.now() - t) };
+  } else {
+    res = await post(ev);
+  }
+  const good = res.status === 200;
+  $("rstat").innerHTML = `<span class="status" style="color:${good ? "var(--ok)" : "var(--bad)"}">HTTP ${res.status}</span> <span class="muted">in ${res.ms} ms</span>`;
+  $("resp").hidden = false; $("resp").textContent = JSON.stringify(res.body, null, 2);
+  const tr = document.createElement("tr");
+  tr.innerHTML = `<td>${ev ? ev.seq : "?"}</td><td><code>${ev ? ev.type : "raw"}</code></td><td>${res.status}</td><td>${res.body.decision || res.body.error || ""}</td><td>${res.body.balance_after ?? ""}</td><td>${res.ms}</td>`;
+  $("htab").querySelector("tbody").prepend(tr);
+  if (good && ev && Number($("seq").value) === ev.seq) { $("seq").value = ev.seq + 1; }
+  $("send").disabled = false;
+};
+
+newSession();
+</script>
+</body>
+</html>
